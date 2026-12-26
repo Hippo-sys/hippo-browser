@@ -86,12 +86,6 @@ npm run dist     # build an installer into dist/
 | `build/` | Icon and installer artwork |
 | `.github/workflows/build.yml` | Builds and publishes the Windows installer |
 
-## Releasing an update
-
-1. Upload or commit your changes.
-2. Raise `version` in `package.json`, for example from `1.0.0` to `1.0.1`.
-3. GitHub Actions builds the installer and publishes the release. Installed copies then update themselves.
-
 ## Feedback
 
 Found a bug or have an idea? [Open an issue](https://github.com/hippo-sys/hippo-browser/issues).
