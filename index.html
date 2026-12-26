@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hippo Browser</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='28'>🦛</text></svg>">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--black:#000;--graphite:#151517;--slate:#2c2c30;--stone:#9b9ba1;--fog:#ededef;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:env(safe-area-inset-top,0px)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--black);color:var(--fog);font:17px/1.6 "Bricolage Grotesque",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--black);z-index:10}
+.wrap{width:min(1120px,100% - 40px);margin-inline:auto}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--black);border-bottom:1px solid var(--slate);z-index:5}
+nav{display:flex;align-items:center;gap:28px;height:68px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;margin-right:auto}
+nav>a:not(.brand,.btn){color:var(--stone)}
+nav>a:hover{color:#fff}
+.btn{display:inline-block;font:600 1rem/1 inherit;font-family:inherit;padding:14px 22px;border-radius:8px;border:1px solid var(--stone);background:transparent;color:var(--fog);cursor:pointer}
+.solid{background:var(--fog);border-color:var(--fog);color:#000!important}
+.btn:hover{border-color:#fff}
+nav .btn{padding:10px 16px}
+h1,h2{font-weight:800;line-height:1;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(3rem,9vw,7.2rem);padding-top:clamp(56px,9vw,112px)}
+h2{font-size:clamp(2rem,4.5vw,3.4rem)}
+.lead{display:flex;flex-wrap:wrap;gap:24px 56px;align-items:end;justify-content:space-between;margin:28px 0 56px}
+.lead p{max-width:46ch;color:var(--stone);font-size:1.15rem}
+.actions{display:flex;flex-wrap:wrap;gap:12px}
+.win{border:1px solid var(--slate);border-radius:14px;overflow:hidden;background:var(--graphite)}
+.tabs{display:flex;align-items:end;gap:4px;padding:10px 12px 0;background:var(--slate);overflow-x:auto}
+.dots{display:flex;gap:7px;margin:0 12px 13px 4px}
+.dots i{width:11px;height:11px;border-radius:50%;background:var(--stone)}
+.tabs button{font:600 .9rem "Bricolage Grotesque",system-ui,sans-serif;color:var(--stone);background:none;border:0;padding:9px 18px;border-radius:9px 9px 0 0;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--graphite);color:var(--fog)}
+.bar{display:flex;gap:16px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--slate);color:var(--stone)}
+#url{flex:1;background:var(--black);border-radius:99px;padding:5px 18px;font-size:.9rem}
+.view{min-height:360px;display:grid;place-items:center;padding:36px 20px;text-align:center}
+[hidden]{display:none!important}
+.search{width:min(520px,100%);margin:18px auto;padding:14px 22px;border:1px solid var(--slate);border-radius:99px;color:var(--stone);text-align:left;background:var(--black)}
+.quick{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.quick span{background:var(--slate);border-radius:10px;padding:12px 22px;font-size:.9rem}
+.report{width:min(520px,100%);list-style:none;text-align:left}
+.report li{display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px solid var(--slate)}
+.report b{font-weight:600;color:var(--stone)}
+article{max-width:56ch;text-align:left}
+article h3{font-size:2rem;margin-bottom:12px}
+section{padding-top:clamp(88px,12vw,150px);scroll-margin-top:40px}
+dl{margin-top:44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));column-gap:56px}
+dl div{border-top:1px solid var(--slate);padding:26px 0 34px}
+dt{font-size:1.5rem;font-weight:600}
+dd{color:var(--stone);margin-top:6px;max-width:46ch}
+.band{background:var(--graphite);border:1px solid var(--slate);border-radius:20px;padding:clamp(28px,6vw,72px);display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:40px}
+.band ul{list-style:none}
+.band li{padding:16px 0;border-bottom:1px solid var(--slate)}
+.get{text-align:center}
+.get p{color:var(--stone);margin:18px auto 30px;max-width:50ch}
+.get .actions{justify-content:center}
+#status{min-height:1.6em;color:var(--fog)!important}
+details{border-bottom:1px solid var(--slate);padding:22px 0}
+summary{font-size:1.2rem;font-weight:600;cursor:pointer}
+details p{color:var(--stone);margin-top:10px;max-width:60ch}
+.faq h2{margin-bottom:24px}
+footer{margin-top:120px;border-top:1px solid var(--slate);padding:28px 0 40px;color:var(--stone);font-size:.9rem}
+@media (max-width:640px){nav>a:not(.brand,.btn){display:none}}
+
+.btn{font:600 1rem/1 "Bricolage Grotesque",system-ui,sans-serif;border-radius:99px;position:relative;overflow:hidden;transition:translate .2s,scale .2s,box-shadow .3s}
+.btn::before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#fff9,transparent 70%);translate:-110%;transition:translate .6s}
+.btn:hover{box-shadow:0 0 34px #fff5}.btn:hover::before{translate:110%}.btn:active{scale:.94}
+header{background:none;border:0}
+nav,.win,.band,dl div,details{position:relative;overflow:hidden;background:radial-gradient(420px circle at var(--mx,-999px) var(--my,-999px),#ffffff26,transparent 60%),linear-gradient(135deg,#ffffff1f,#ffffff06 45%,#ffffff14);backdrop-filter:blur(22px) saturate(180%);-webkit-backdrop-filter:blur(22px) saturate(180%);border:1px solid #ffffff29;box-shadow:inset 0 1px 1px #fff6,inset 0 -1px 1px #fff2,0 24px 60px #0007}
+nav{margin-top:10px;border-radius:99px;padding:0 10px 0 20px;height:62px}
+dl{gap:18px}dl div{padding:28px;border-radius:24px}
+details{border-radius:20px;padding:22px 26px;margin-bottom:12px}
+.blobs{position:fixed;inset:0;z-index:-1;overflow:hidden}
+.blobs i{position:absolute;width:46vmax;height:46vmax;left:-10vmax;top:-8vmax;background:radial-gradient(circle at 35% 30%,#a5a5ad,#34343a 45%,#000 75%);filter:blur(24px);animation:morph 16s ease-in-out infinite alternate}
+.blobs i+i{left:60vw;top:35vh;animation-delay:-6s}.blobs i+i+i{left:10vw;top:70vh;animation-delay:-11s}
+@keyframes morph{0%{border-radius:42% 58% 63% 37%/45% 40% 60% 55%}100%{border-radius:64% 36% 38% 62%/60% 63% 37% 40%;transform:translate(14vw,-12vh) rotate(150deg)}}
+.still .blobs i{animation-play-state:paused}
+h1 span{display:inline-block;padding-bottom:.08em;background:linear-gradient(100deg,#fff 30%,#77777f 45%,#fff 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise 1s both,sheen 6s linear infinite}
+@keyframes rise{from{opacity:0;translate:0 70px;filter:blur(16px)}}
+@keyframes sheen{to{background-position:-250% 0}}
+#splash{position:fixed;inset:0;z-index:50;background:#000;display:grid;place-items:center;pointer-events:none;animation:gone .6s 1.2s forwards}
+#splash::before{content:"";position:absolute;width:170px;height:170px;border:1px solid #fff;border-radius:50%;animation:ripple 1.2s .2s both}
+#splash svg{animation:surface 1s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes gone{to{opacity:0;visibility:hidden}}@keyframes surface{from{opacity:0;translate:0 90px;scale:.5}}@keyframes ripple{from{scale:.2}to{scale:4;opacity:0}}
+.rv{opacity:0;translate:0 50px;filter:blur(10px);transition:opacity .8s,translate .8s,filter .8s,transform .2s}.rv.in{opacity:1;translate:none;filter:none}
+#prog{position:fixed;left:0;top:env(safe-area-inset-top,0px);width:100%;height:3px;background:#fff;z-index:11;transform-origin:left;scale:0 1}
+html.cc,html.cc *{cursor:none!important}
+#dot,#ring{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:100;display:none;translate:-50% -50%}
+.cc #dot,.cc #ring{display:block}
+#dot{width:7px;height:7px;background:#fff;mix-blend-mode:difference}
+#ring{width:38px;height:38px;border:1px solid #fff9;background:#ffffff0d;box-shadow:inset 0 1px 4px #fff8;backdrop-filter:blur(2px) saturate(160%);transition:width .25s,height .25s,border-radius .25s}
+#ring.on{width:64px;height:64px}#ring.down{width:24px;height:24px}#ring.text{width:5px;height:28px;border-radius:3px}
+.tabs{background:#ffffff14}
+.tabs button{display:flex;gap:10px;align-items:center}
+.tabs button span:not(.dots){max-width:130px;overflow:hidden;text-overflow:ellipsis}
+.tabs .new{animation:tabin .4s cubic-bezier(.2,1.3,.4,1)}
+@keyframes tabin{from{opacity:0;translate:0 24px;scale:.6}}
+.bar{gap:6px;padding:8px 10px}
+.nb{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--fog);font-size:1.15rem;cursor:pointer}
+.nb:hover{background:#fff2}.nb:disabled{opacity:.3}.tabs .nb{padding:0;justify-content:center;margin-bottom:3px}
+#url{min-width:0;border:0;color:var(--fog);font:inherit;font-size:.9rem}
+#load{height:2px;background:#fff;width:0}#load.go{animation:load .6s ease-out}@keyframes load{to{width:100%}}
+.view{min-height:430px}
+.page{width:100%;display:grid;justify-items:center;gap:16px;animation:page .5s}
+@keyframes page{from{opacity:0;scale:.94;filter:blur(14px)}}
+.page h3{font-size:1.8rem;overflow-wrap:anywhere}
+.clock{font-size:clamp(3rem,8vw,5rem);font-weight:800;line-height:1}
+.float{animation:float 4s ease-in-out infinite}@keyframes float{50%{translate:0 -12px;rotate:4deg}}
+.quick button{font:600 .9rem "Bricolage Grotesque",system-ui,sans-serif;color:var(--fog);background:#ffffff1a;border:1px solid #fff3;border-radius:99px;padding:11px 20px;cursor:pointer;transition:translate .2s,background .2s}
+.quick button:hover{background:#fff4;translate:0 -5px}
+.win.max{position:fixed;inset:0;z-index:20;border-radius:0;display:flex;flex-direction:column;background:#0a0a0cf2;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);animation:page .4s}
+.max .view{flex:1;overflow:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#splash{display:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="hippo" viewBox="0 0 32 32"><g fill="#ededef"><circle cx="8" cy="7" r="3.5"/><circle cx="24" cy="7" r="3.5"/><rect x="7" y="6" width="18" height="18" rx="8"/><ellipse cx="16" cy="22" rx="13" ry="8"/></g><g fill="#000"><circle cx="12" cy="12" r="1.6"/><circle cx="20" cy="12" r="1.6"/><ellipse cx="11" cy="21" rx="1.6" ry="2.2"/><ellipse cx="21" cy="21" rx="1.6" ry="2.2"/></g></symbol>
+</svg>
+<header>
+<nav class="wrap" aria-label="Main">
+<a class="brand" href="#top"><svg width="34" height="34"><use href="#hippo"/></svg>Hippo Browser</a>
+<a href="#features">Features</a>
+<a href="#privacy">Privacy</a>
+<a href="#questions">Questions</a>
+<a class="btn solid" href="#download">Download</a>
+</nav>
+</header>
+<main class="wrap" id="top">
+<h1>The browser with<br>a thick skin.</h1>
+<div class="lead">
+<p>A black and gray browser for Windows, with liquid glass panels, a glass cursor and tabs that spring into place.</p>
+<div class="actions"><a class="btn solid" href="#download">Download Hippo</a><button class="btn" id="launch">Open the browser</button></div>
+</div>
+
+<div class="win" id="win" aria-label="Hippo Browser demo">
+<div class="tabs" id="tabs"></div>
+<div class="bar"><button class="nb" id="back" aria-label="Back">‹</button><button class="nb" id="fwd" aria-label="Forward">›</button><button class="nb" id="re" aria-label="Reload">↻</button><input id="url" aria-label="Address and search" placeholder="Search or enter an address" autocomplete="off" spellcheck="false"><button class="nb" id="star" aria-label="Bookmark this page">☆</button><button class="nb" id="full" aria-label="Full screen">⤢</button></div>
+<div id="load"></div>
+<div class="view" id="view"></div>
+</div>
+
+<section id="features">
+<h2>Heavyweight features,<br>light touch.</h2>
+<dl>
+<div><dt>Lively tabs</dt><dd>Tabs spring open and slide away. Ctrl+T opens one and Ctrl+W closes it.</dd></div>
+<div><dt>Liquid glass</dt><dd>Frosted panels catch the light as your pointer moves over them.</dd></div>
+<div><dt>Glass cursor</dt><dd>A soft ring follows your pointer and ripples when you click.</dd></div>
+<div><dt>Bookmarks</dt><dd>Press the star to save a page, and it appears on your start page.</dd></div>
+<div><dt>Your search engine</dt><dd>Choose DuckDuckGo, Google or Bing.</dd></div>
+<div><dt>Guided setup</dt><dd>A short animated setup gets you started, and you can reopen it at any time.</dd></div>
+</dl>
+</section>
+
+<section id="privacy">
+<div class="band">
+<h2>What you browse is your business.</h2>
+<ul>
+<li>No account is needed.</li>
+<li>Your bookmarks and settings stay on your computer.</li>
+<li>Hippo sends no usage reports.</li>
+<li>Websites can’t use your camera, microphone or location.</li>
+</ul>
+</div>
+</section>
+
+<section id="download" class="get">
+<h2>Make the move to Hippo.</h2>
+<p>Free to download for Windows.</p>
+<div class="actions"><button class="btn solid" data-os="Windows">Get it for Windows</button></div>
+<p id="status" role="status"></p>
+</section>
+
+<section id="questions" class="faq">
+<h2>Common questions</h2>
+<details><summary>Does Hippo cost anything?</summary><p>No. It’s free to download.</p></details>
+<details><summary>Why might Windows warn me about the installer?</summary><p>It isn’t code-signed yet, so Windows may call the publisher unknown. Continue only if you downloaded it from this page.</p></details>
+<details><summary>Is there a Mac or Linux version?</summary><p>Not yet.</p></details>
+</section>
+</main>
+<footer><div class="wrap">© 2026 Hippo Browser</div></footer>
+<script>
+const $=q=>document.querySelector(q),$$=q=>document.querySelectorAll(q),root=document.documentElement;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+document.body.insertAdjacentHTML('afterbegin','<div id="splash"><svg width="130" height="130"><use href="#hippo"/></svg></div><div class="blobs"><i></i><i></i><i></i></div><div id="prog"></div><div id="ring"></div><div id="dot"></div>');
+const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const names={'hippo://start':'New tab','hippo://read':'Hippo facts','hippo://bookmarks':'Bookmarks','hippo://settings':'Settings'};
+let marks=[];try{marks=JSON.parse(localStorage.getItem('hippo-marks'))||[]}catch{}
+let tabs=[{h:['hippo://start'],i:0}],at=0;
+const now=()=>tabs[at].h[tabs[at].i];
+const chip=u=>`<button data-go="${esc(u)}">${esc(names[u]||u)}</button>`;
+const pages={
+'hippo://start':()=>`<svg class="float" width="92" height="92"><use href="#hippo"/></svg><div class="clock">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div><p>Where to today?</p><div class="quick">${Object.keys(names).slice(1).map(chip).join('')}</div>`,
+'hippo://read':()=>`<article><h3>How hippos keep cool</h3><p>Hippos spend much of the day in water, often with only their eyes, ears and nostrils above the surface. Their skin also releases a reddish, oily fluid that helps shield it from the sun.</p></article>`,
+'hippo://bookmarks':()=>`<h3>Bookmarks</h3><div class="quick">${marks.map(chip).join('')||'Press ☆ on any page to save it here.'}</div>`,
+'hippo://settings':()=>`<h3>Settings</h3><div class="quick"><button data-set="cc">Custom cursor: ${root.classList.contains('cc')?'on':'off'}</button><button data-set="still">Liquid motion: ${root.classList.contains('still')?'off':'on'}</button></div>`};
+const web=t=>{const u=/^\S+\.\S+$/.test(t)?'https://'+t.replace(/^https?:\/\//,''):'https://duckduckgo.com/?q='+encodeURIComponent(t);return `<h3>${esc(t)}</h3><p>This demo can’t load live sites.</p><a class="btn solid" href="${esc(u)}" target="_blank" rel="noopener">Open in your current browser</a>`};
+function render(fresh){
+const u=now(),c=tabs[at];
+$('#tabs').innerHTML='<span class="dots"><i></i><i></i><i></i></span>'+tabs.map((t,i)=>`<button data-tab="${i}" aria-selected="${i===at}" class="${t===fresh?'new':''}"><span>${esc(names[t.h[t.i]]||t.h[t.i])}</span>${tabs.length>1?`<b data-close="${i}">×</b>`:''}</button>`).join('')+'<button class="nb" id="add" aria-label="New tab">+</button>';
+$('#url').value=u==='hippo://start'?'':u;
+$('#back').disabled=!c.i;$('#fwd').disabled=c.i>=c.h.length-1;
+$('#star').textContent=marks.includes(u)?'★':'☆';
+$('#view').innerHTML=`<div class="page">${pages[u]?pages[u]():web(u)}</div>`;
+const l=$('#load');l.classList.remove('go');l.offsetWidth;l.classList.add('go')}
+const go=t=>{t=t.trim();if(!t)return;const c=tabs[at];c.h=c.h.slice(0,c.i+1).concat(t);c.i++;render()};
+const full=()=>{root.style.overflow=$('#win').classList.toggle('max')?'hidden':''};
+$('#win').onclick=e=>{const d=e.target.closest('[data-close],button');if(!d)return;const k=d.dataset,c=tabs[at],id=d.id;
+if(k.close){tabs.splice(+k.close,1);if(at>=+k.close&&at)at--}
+else if(k.tab)at=+k.tab;
+else if(k.go)return go(k.go);
+else if(k.set)root.classList.toggle(k.set);
+else if(id==='add'){const t={h:['hippo://start'],i:0};at=tabs.push(t)-1;return render(t)}
+else if(id==='back')c.i--;
+else if(id==='fwd')c.i++;
+else if(id==='full')return full();
+else if(id==='star'){const u=now();marks=marks.includes(u)?marks.filter(m=>m!==u):[...marks,u];try{localStorage.setItem('hippo-marks',JSON.stringify(marks))}catch{}}
+render()};
+$('#url').onkeydown=e=>{if(e.key==='Enter')go(e.target.value)};
+$('#launch').onclick=full;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.win.max'))full()});
+if(matchMedia('(pointer:fine)').matches)root.classList.add('cc');
+const R=$('#ring'),D=$('#dot');let x=-99,y=-99,rx=x,ry=y;
+addEventListener('pointermove',e=>{x=e.clientX;y=e.clientY;D.style.transform=`translate(${x}px,${y}px)`;
+const t=e.target;R.classList.toggle('on',!!t.closest('a,button,summary,dl div'));R.classList.toggle('text',!!t.closest('input'));
+const g=t.closest('nav,.win,.band,dl div,details');if(g){const b=g.getBoundingClientRect();g.style.setProperty('--mx',x-b.left+'px');g.style.setProperty('--my',y-b.top+'px')}});
+addEventListener('pointerdown',()=>R.classList.add('down'));addEventListener('pointerup',()=>R.classList.remove('down'));
+(function f(){const k=calm?1:.18;rx+=(x-rx)*k;ry+=(y-ry)*k;R.style.transform=`translate(${rx}px,${ry}px)`;requestAnimationFrame(f)})();
+$$('dl div').forEach(c=>{c.onpointermove=e=>{const b=c.getBoundingClientRect();c.style.transform=`perspective(700px) rotateX(${(.5-(e.clientY-b.top)/b.height)*10}deg) rotateY(${((e.clientX-b.left)/b.width-.5)*10}deg) scale(1.02)`};c.onpointerleave=()=>c.style.transform=''});
+$$('.btn').forEach(m=>{m.onpointermove=e=>{const b=m.getBoundingClientRect();m.style.translate=`${(e.clientX-b.left-b.width/2)*.2}px ${(e.clientY-b.top-b.height/2)*.3}px`};m.onpointerleave=()=>m.style.translate=''});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+$$('section h2,dl div,.band,.get .actions,details').forEach(el=>{el.classList.add('rv');io.observe(el)});
+let n=0;$('h1').innerHTML=['The browser with','a thick skin.'].map(l=>l.split(' ').map(w=>`<span style="animation-delay:${1.2+n++*.1}s,0s">${w}</span>`).join(' ')).join('<br>');
+addEventListener('scroll',()=>$('#prog').style.scale=`${scrollY/(document.body.scrollHeight-innerHeight)} 1`,{passive:true});
+render();
+// On GitHub Pages, download the newest .exe from this repository's releases
+$('[data-os]').onclick=async()=>{
+  const st=$('#status'),none='The Windows installer isn’t available to download yet.';
+  const host=location.hostname,repo=location.pathname.split('/')[1]||host;
+  if(!host.endsWith('.github.io'))return st.textContent=none;
+  st.textContent='Finding the latest version…';
+  try{
+    const r=await (await fetch(`https://api.github.com/repos/${host.split('.')[0]}/${repo}/releases/latest`)).json();
+    location.href=r.assets.find(a=>a.name.endsWith('.exe')).browser_download_url;
+    st.textContent='Your download is starting.';
+  }catch{st.textContent=none}
+};
+</script>
+</body>
+</html>
