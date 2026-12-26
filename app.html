@@ -1,0 +1,138 @@
+<!doctype html><meta charset="utf-8"><title>Hippo Browser</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+body{height:100vh;overflow:hidden;display:flex;flex-direction:column;background:#000;color:#eee;font:14px system-ui}
+button,input{font:inherit;color:inherit;border:0;outline:0;background:none;cursor:inherit}
+.glass{background:radial-gradient(300px circle at var(--mx,-999px) var(--my,-999px),#fff3,transparent 60%),linear-gradient(135deg,#ffffff1c,#ffffff08);backdrop-filter:blur(24px) saturate(180%);border:1px solid #fff2;box-shadow:inset 0 1px 1px #fff5,0 10px 40px #0008}
+.blobs i{position:fixed;z-index:-1;width:55vmax;height:55vmax;left:-12vmax;top:-10vmax;background:radial-gradient(circle at 35% 30%,#aaa,#333 45%,#000 72%);filter:blur(25px);animation:morph 14s ease-in-out infinite alternate}
+.blobs i+i{left:60vw;top:40vh;animation-delay:-5s}.blobs i+i+i{left:15vw;top:70vh;animation-delay:-9s}
+@keyframes morph{0%{border-radius:40% 60% 63% 37%/45% 40% 60% 55%}100%{border-radius:64% 36% 38% 62%/60% 63% 37% 40%;translate:14vw -12vh;rotate:150deg}}
+.still .blobs i{animation-play-state:paused}
+#tabs{display:flex;gap:6px;padding:8px 10px 0;-webkit-app-region:drag}
+#tabs>*:not(#drag){-webkit-app-region:no-drag}#drag{flex:1}
+.tab{flex:0 1 190px;min-width:0;display:flex;justify-content:space-between;gap:8px;padding:8px 14px;border-radius:14px;white-space:nowrap;overflow:hidden;animation:tabin .45s cubic-bezier(.2,1.5,.4,1);transition:translate .2s,background .3s}
+.tab:hover{translate:0 -2px}.tab.on{background:#ffffff38}
+.tab span{overflow:hidden;text-overflow:ellipsis}
+@keyframes tabin{from{flex-basis:0;opacity:0;translate:0 30px;scale:.5}}
+.b{flex:none;width:34px;height:34px;border-radius:50%;font-size:17px;transition:.2s}
+.b:hover{background:#fff3;translate:0 -2px}.b:active{scale:.75}.b:disabled{opacity:.3}
+#bar{display:flex;gap:4px;margin:8px 10px 4px;padding:5px;border-radius:99px}
+#q,#s{background:#000a;border-radius:99px;padding:0 18px;transition:box-shadow .3s}#q{flex:1;min-width:0}
+#q:focus,#s:focus{box-shadow:0 0 0 2px #fff8,0 0 34px #fff4}
+#load{height:2px;margin:0 30px;background:linear-gradient(90deg,transparent,#fff);transform-origin:left;scale:0 1}
+#load.go{animation:load 8s cubic-bezier(.1,.8,.2,1) forwards}@keyframes load{from{scale:0 1}to{scale:.95 1}}
+#views{flex:1;position:relative;margin:4px 10px 10px}
+.view{position:absolute;inset:0;width:100%;height:100%;display:flex;visibility:hidden;border-radius:18px;overflow:hidden}
+.view.on{visibility:visible;animation:in .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes in{from{opacity:0;scale:.94;filter:blur(14px)}}
+#home{flex-direction:column;align-items:center;justify-content:center;gap:18px}
+#clock{font-size:64px;font-weight:800}#s{width:min(520px,90%);height:50px}
+.float{animation:float 4s ease-in-out infinite}@keyframes float{50%{translate:0 -14px;rotate:5deg}}
+#marks,.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:90%}
+#marks button,#card button{padding:11px 20px;border-radius:99px;background:#fff2;transition:.25s;animation:rise .5s both}
+#marks button:hover,#card button:hover{background:#fff4;translate:0 -4px;box-shadow:0 8px 24px #fff3}
+#card button.sel,#card button[data-n]{background:#eee;color:#000}
+@keyframes rise{from{opacity:0;translate:0 30px}}
+#setup{position:fixed;inset:0;display:grid;place-items:center;background:#0009;backdrop-filter:blur(14px);z-index:5}
+#card{width:460px;padding:36px;border-radius:32px;text-align:center;animation:in .6s}
+.step{display:grid;justify-items:center;gap:18px;margin:14px 0 22px;animation:slide .45s}
+@keyframes slide{from{opacity:0;translate:60px 0;filter:blur(8px)}}
+progress{appearance:none;width:100%;height:4px}progress::-webkit-progress-bar{background:#fff2}progress::-webkit-progress-value{background:#fff;transition:width .4s}
+#splash{position:fixed;inset:0;z-index:9;background:#000;display:grid;place-items:center;pointer-events:none;animation:gone .5s 1.3s forwards}
+#splash svg{animation:surface 1s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes surface{from{opacity:0;translate:0 100px;scale:.4}}@keyframes gone{to{opacity:0;visibility:hidden}}
+#toast{position:fixed;right:20px;bottom:20px;z-index:6;display:flex;gap:14px;align-items:center;padding:10px 10px 10px 22px;border-radius:99px;animation:rise .7s cubic-bezier(.2,1.6,.4,1)}
+#toast button{background:#eee;color:#000;border-radius:99px;padding:9px 18px}
+</style>
+<svg width="0" height="0" style="position:absolute"><symbol id="h" viewBox="0 0 32 32"><g fill="#ededef"><circle cx="8" cy="7" r="3.5"/><circle cx="24" cy="7" r="3.5"/><rect x="7" y="6" width="18" height="18" rx="8"/><ellipse cx="16" cy="22" rx="13" ry="8"/></g><g><circle cx="12" cy="12" r="1.6"/><circle cx="20" cy="12" r="1.6"/><ellipse cx="11" cy="21" rx="1.6" ry="2.2"/><ellipse cx="21" cy="21" rx="1.6" ry="2.2"/></g></symbol></svg>
+<div class="blobs"><i></i><i></i><i></i></div>
+<div id="tabs"><button class="b" id="add" title="New tab">+</button><span id="drag"></span><button class="b" data-w="min">−</button><button class="b" data-w="max">▢</button><button class="b" data-w="close">×</button></div>
+<div id="bar" class="glass"><button class="b" id="back">‹</button><button class="b" id="fwd">›</button><button class="b" id="re">↻</button><input id="q" placeholder="Search or enter an address"><button class="b" id="star" title="Bookmark">☆</button><button class="b" id="gear" title="Setup">⚙</button></div>
+<div id="load"></div>
+<main id="views"><section id="home" class="view glass"><svg class="float" width="120" height="120"><use href="#h"/></svg><div id="clock"></div><input id="s" placeholder="Where to today?"><div id="marks"></div></section></main>
+<div id="setup" hidden><div id="card" class="glass"></div></div>
+<div id="toast" class="glass" hidden><span>A new version is ready.</span><button>Restart to update</button></div>
+<div id="splash"><svg width="150" height="150"><use href="#h"/></svg></div>
+<script>
+const $=s=>document.querySelector(s);
+const CUR=`url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><circle cx='11' cy='11' r='4' fill='white' stroke='black'/></svg>") 11 11,auto`;
+const engines={DuckDuckGo:'https://duckduckgo.com/?q=',Google:'https://www.google.com/search?q=',Bing:'https://www.bing.com/search?q='};
+// Glass ring and click ripple; also injected into web pages
+function fx(){
+  if(window.__fx)return;window.__fx=1;
+  const top='position:fixed;pointer-events:none;z-index:2147483647;border-radius:50%;';
+  const r=document.createElement('div');
+  r.style.cssText=top+'left:0;top:0;width:34px;height:34px;margin:-17px;border:1px solid #fff9;box-shadow:inset 0 1px 5px #fff8,0 0 8px #000a;backdrop-filter:saturate(200%) blur(1px);opacity:0;transition:scale .25s,opacity .25s';
+  document.documentElement.append(r);
+  let x=0,y=0,a=0,b=0;
+  addEventListener('mousemove',e=>{x=e.clientX;y=e.clientY;r.style.opacity=window.__off?0:1;r.style.scale=e.target.closest?.('a,button,input,.tab')?1.7:1;
+    const g=e.target.closest?.('.glass');if(g){const q=g.getBoundingClientRect();g.style.setProperty('--mx',x-q.left+'px');g.style.setProperty('--my',y-q.top+'px')}},true);
+  addEventListener('mouseout',e=>{if(!e.relatedTarget||e.relatedTarget.tagName==='WEBVIEW')r.style.opacity=0},true);
+  addEventListener('mousedown',e=>{const s=document.createElement('div');s.style.cssText=top+`left:${e.clientX-20}px;top:${e.clientY-20}px;width:40px;height:40px;border:2px solid #fff;box-shadow:0 0 12px #000a,inset 0 0 12px #fff8`;document.documentElement.append(s);s.animate([{scale:.2,opacity:1},{scale:3,opacity:0}],550).onfinish=()=>s.remove()},true);
+  (function f(){a+=(x-a)*.2;b+=(y-b)*.2;r.style.transform=`translate(${a}px,${b}px)`;requestAnimationFrame(f)})();
+}
+let cfg=JSON.parse(localStorage.cfg||'null'),marks=JSON.parse(localStorage.marks||'[]'),tabs=[],cur,step=0,draft;
+function newTab(url){
+  const t={el:document.createElement('div')};
+  t.el.className='tab glass';t.el.innerHTML='<span>New tab</span><b>×</b>';
+  t.el.onclick=e=>e.target.tagName==='B'?closeTab(t):select(t);
+  $('#tabs').insertBefore(t.el,$('#add'));tabs.push(t);select(t);
+  url?load(url):$('#s').focus();
+}
+function select(t){cur=t;tabs.forEach(x=>{x.el.classList.toggle('on',x===t);x.wv?.classList.toggle('on',x===t)});$('#home').classList.toggle('on',!t.wv);$('#load').classList.remove('go');$('#q').blur();sync()}
+function closeTab(t){
+  const i=tabs.indexOf(t);if(i<0)return;tabs.splice(i,1);t.wv?.remove();
+  t.el.animate([{},{flexBasis:'0px',padding:0,opacity:0,translate:'0 30px'}],{duration:240,fill:'forwards'}).onfinish=()=>t.el.remove();
+  if(!tabs.length)newTab();else if(cur===t)select(tabs[Math.max(0,i-1)]);
+}
+const toURL=v=>/^https?:\/\//i.test(v)?v:/^(localhost(:\d+)?|[^\s\/]+\.[a-z]{2,})(\/\S*)?$/i.test(v)?'https://'+v:engines[cfg.engine]+encodeURIComponent(v);
+function load(v){
+  if(!v.trim())return;const t=cur,url=toURL(v.trim());
+  if(t.wv){t.wv.src=url;return}
+  const w=t.wv=document.createElement('webview');w.className='view on';w.setAttribute('allowpopups','');w.src=url;
+  const on=(n,f)=>w.addEventListener(n,f);
+  on('page-title-updated',e=>t.el.firstChild.textContent=e.title);
+  on('did-start-loading',()=>t===cur&&$('#load').classList.add('go'));
+  on('did-stop-loading',()=>{if(t===cur)$('#load').classList.remove('go');sync()});
+  on('did-navigate',sync);on('did-navigate-in-page',sync);
+  on('dom-ready',()=>{t.ready=true;if(cfg.ring){w.insertCSS(`html,body{cursor:${CUR}}`);w.executeJavaScript(`(${fx})()`)}sync()});
+  $('#views').append(w);$('#home').classList.remove('on');
+}
+function sync(){
+  const w=cur.ready?cur.wv:null,url=w?w.getURL():'';
+  if(document.activeElement!==$('#q'))$('#q').value=url;
+  $('#back').disabled=!w?.canGoBack();$('#fwd').disabled=!w?.canGoForward();
+  $('#star').textContent=marks.some(m=>m.url===url)?'★':'☆';
+}
+function tiles(){$('#marks').replaceChildren(...marks.map((m,i)=>{const b=document.createElement('button');b.textContent=m.title;b.style.animationDelay=i*.07+'s';b.onclick=()=>load(m.url);return b}))}
+const steps=[
+  ()=>'<h1>Welcome to Hippo</h1><p>Set up your browser in a few quick steps.</p><button data-n>Get started</button>',
+  ()=>`<h1>Pick a search engine</h1><div class="row">${Object.keys(engines).map(k=>`<button data-e="${k}" class="${draft.engine===k?'sel':''}">${k}</button>`).join('')}</div><button data-n>Continue</button>`,
+  ()=>`<h1>Set the mood</h1><div class="row"><button data-t="motion" class="${draft.motion?'sel':''}">Liquid motion</button><button data-t="ring" class="${draft.ring?'sel':''}">Glass cursor</button></div><button data-n>Continue</button>`,
+  ()=>'<h1>Ready to dive in</h1><p>Your browser is set up.</p><button data-n>Open Hippo</button>'];
+const paint=()=>$('#card').innerHTML=`<svg class="float" width="80" height="80"><use href="#h"/></svg><div class="step">${steps[step]()}</div><progress value="${step+1}" max="4"></progress>`;
+function setup(){draft={...cfg};step=0;paint();$('#setup').hidden=false}
+function apply(){window.__off=!cfg.ring;document.body.style.cursor=cfg.ring?CUR:'';document.body.classList.toggle('still',!cfg.motion)}
+$('#card').onclick=e=>{const d=e.target.dataset;
+  if(d.e){draft.engine=d.e;paint()}
+  else if(d.t){draft[d.t]=!draft[d.t];paint()}
+  else if('n' in d){
+    if(step<3){step++;paint();return}
+    cfg=draft;localStorage.cfg=JSON.stringify(cfg);apply();
+    $('#setup').animate([{},{opacity:0,scale:1.3,filter:'blur(20px)'}],500).onfinish=()=>$('#setup').hidden=true}};
+$('#add').onclick=()=>newTab();
+$('#gear').onclick=setup;
+$('#back').onclick=()=>cur.wv.goBack();
+$('#fwd').onclick=()=>cur.wv.goForward();
+const reload=()=>{$('#re').animate([{rotate:'0deg'},{rotate:'360deg'}],500);if(cur.ready)cur.wv.reload()};
+$('#re').onclick=reload;
+$('#star').onclick=()=>{if(!cur.ready)return;const url=cur.wv.getURL(),n=marks.length;marks=marks.filter(m=>m.url!==url);if(marks.length===n)marks.push({url,title:cur.wv.getTitle()});localStorage.marks=JSON.stringify(marks);tiles();sync();$('#star').animate([{scale:1},{scale:1.9,rotate:'360deg'},{scale:1,rotate:'360deg'}],600)};
+for(const i of [$('#q'),$('#s')])i.onkeydown=e=>{if(e.key==='Enter'){const v=i.value;i.value='';i.blur();load(v)}};
+document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>hippo.win(b.dataset.w));
+const cmd={new:()=>newTab(),close:()=>closeTab(cur),focus:()=>$('#q').select(),reload};
+hippo.on(m=>m.update?$('#toast').hidden=false:m.open?newTab(m.open):cmd[m.act]());
+$('#toast button').onclick=()=>hippo.win('update');
+setInterval(function clock(){$('#clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return clock}(),1000);
+const first=!cfg;cfg??={engine:'DuckDuckGo',motion:true,ring:true};
+apply();fx();tiles();newTab();if(first)setup();
+</script>

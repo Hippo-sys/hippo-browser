@@ -1,0 +1,51 @@
+{
+  "name": "hippo-browser",
+  "productName": "Hippo Browser",
+  "version": "1.0.0",
+  "description": "Hippo Browser",
+  "author": "Hippo",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "app.hippo.browser",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app.html"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "linux": {
+      "target": "AppImage"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "artifactName": "Hippo-Browser-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "hippo-sys",
+        "repo": "hippo-browser",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  }
+}
