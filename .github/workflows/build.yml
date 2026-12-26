@@ -1,20 +1,55 @@
+
 name: Build installer
+
 on:
   push:
     branches: [main]
-    paths: [package.json, .github/workflows/build.yml]
+    paths:
+      - package.json
+      - .github/workflows/build.yml
   workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
   windows:
     runs-on: windows-latest
+
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
         with:
           node-version: 24
-      - run: npm install
-      - run: npx electron-builder --win --publish always
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build Windows installer
+        run: npx electron-builder --win nsis --publish never
+
+      - name: Check installer exists
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem "dist/*.exe"
+          if (-not $installer) {
+            Write-Error "Windows installer was not generated!"
+            exit 1
+          }
+          Write-Host "Installer found:"
+          $installer | ForEach-Object { Write-Host $_.FullName }
+
+      - name: Upload installer to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          files: |
+            dist/*.exe
+            dist/*.blockmap
+          overwrite_files: true
+          fail_on_unmatched_files: true
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
