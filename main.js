@@ -1,4 +1,4 @@
-const {app,BrowserWindow,ipcMain,Menu,session,dialog,shell}=require('electron');
+const {app,BrowserWindow,ipcMain,Menu,session,dialog,shell,clipboard}=require('electron');
 const {autoUpdater}=require('electron-updater');
 const {ElectronBlocker}=require('@ghostery/adblocker-electron');
 const fs=require('fs'),path=require('path');
@@ -28,8 +28,30 @@ function open(){
   setup(web());setup(session.fromPartition('private'));
   const w=new BrowserWindow({width:1280,height:820,minWidth:860,minHeight:520,frame:false,backgroundColor:'#101013',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.js'),webviewTag:true}});
   w.loadFile('app.html');
+  w.webContents.on('context-menu',(_,p)=>Menu.buildFromTemplate([...(p.isEditable?[{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'},{type:'separator'}]:[]),{label:'Inspect',click:()=>w.webContents.inspectElement(p.x,p.y)}]).popup({window:w}));
 }
-app.on('web-contents-created',(_,c)=>{if(c.getType()==='webview')c.setWindowOpenHandler(({url})=>{if(/^https?:/i.test(url))c.hostWebContents.send('cmd',{open:url});return{action:'deny'}})});
+app.on('web-contents-created',(_,c)=>{
+  if(c.getType()!=='webview')return;
+  c.setWindowOpenHandler(({url})=>{if(/^https?:/i.test(url))c.hostWebContents.send('cmd',{open:url});return{action:'deny'}});
+  c.on('context-menu',(_,p)=>{
+    const host=c.hostWebContents,send=m=>host.send('cmd',m),items=[],nav=c.navigationHistory;
+    const add=(label,click,enabled=true)=>items.push({label,click,enabled}),sep=()=>items.length&&items.push({type:'separator'});
+    const web=u=>/^https?:/i.test(u);
+    if(web(p.linkURL)){add('Open link in new tab',()=>send({open:p.linkURL}));add('Open link in private tab',()=>send({open:p.linkURL,priv:1}));add('Copy link address',()=>clipboard.writeText(p.linkURL));sep()}
+    if(p.mediaType==='image'){
+      if(web(p.srcURL))add('Open image in new tab',()=>send({open:p.srcURL}));
+      add('Save image as…',()=>c.downloadURL(p.srcURL));add('Copy image',()=>c.copyImageAt(p.x,p.y));add('Copy image address',()=>clipboard.writeText(p.srcURL));sep()}
+    if((p.mediaType==='video'||p.mediaType==='audio')&&web(p.srcURL)){add('Save media as…',()=>c.downloadURL(p.srcURL));sep()}
+    if(p.isEditable){add('Undo',()=>c.undo());add('Cut',()=>c.cut(),p.editFlags.canCut);add('Copy',()=>c.copy(),p.editFlags.canCopy);add('Paste',()=>c.paste(),p.editFlags.canPaste);add('Select all',()=>c.selectAll())}
+    else if(p.selectionText){const q=p.selectionText.trim().slice(0,200);add('Copy',()=>c.copy());add(`Search Brave for “${q.slice(0,30)}”`,()=>send({open:'https://search.brave.com/search?q='+encodeURIComponent(q)}))}
+    else{add('Back',()=>nav.goBack(),nav.canGoBack());add('Forward',()=>nav.goForward(),nav.canGoForward());add('Reload',()=>c.reload())}
+    sep();
+    add('Save page as…',async()=>{const r=await dialog.showSaveDialog({defaultPath:(c.getTitle().replace(/[^\p{L}\p{N} ]+/gu,'')||'page')+'.html'});if(r.filePath)c.savePage(r.filePath,'HTMLComplete')});
+    add('Print…',()=>c.print());
+    add('Inspect',()=>c.inspectElement(p.x,p.y));
+    Menu.buildFromTemplate(items).popup({window:BrowserWindow.fromWebContents(host)});
+  });
+});
 ipcMain.on('win',(e,a)=>{
   const w=BrowserWindow.fromWebContents(e.sender);
   if(a==='update')autoUpdater.quitAndInstall(true,true);
@@ -37,6 +59,7 @@ ipcMain.on('win',(e,a)=>{
   else if(a==='max')w.isMaximized()?w.unmaximize():w.maximize();
   else w.close();
 });
+ipcMain.handle('menu',(e,labels)=>new Promise(res=>Menu.buildFromTemplate(labels.map((label,i)=>({label,click:()=>res(i)}))).popup({window:BrowserWindow.fromWebContents(e.sender),callback:()=>setTimeout(res,200,-1)})));
 ipcMain.handle('wipe',()=>{const s=session.fromPartition('private');s.clearStorageData();s.clearCache()});
 ipcMain.handle('shields',(_,v)=>{block=v;sessions.forEach(shield)});
 ipcMain.handle('clear',async()=>{await web().clearStorageData();await web().clearCache()});
@@ -51,7 +74,7 @@ ipcMain.handle('sync',(_,dir,d)=>{
 });
 app.whenReady().then(()=>{
   const key=(label,accelerator,act)=>({label,accelerator,click:(_,w)=>w&&w.webContents.send('cmd',{act})});
-  Menu.setApplicationMenu(Menu.buildFromTemplate([...(process.platform==='darwin'?[{role:'appMenu'}]:[]),{role:'editMenu'},{label:'Tabs',submenu:[key('New tab','CmdOrCtrl+T','new'),key('Close tab','CmdOrCtrl+W','close'),key('Address bar','CmdOrCtrl+L','focus'),key('Reload','CmdOrCtrl+R','reload'),key('History','CmdOrCtrl+H','history'),key('Downloads','CmdOrCtrl+J','downloads'),key('New private tab','CmdOrCtrl+Shift+N','private')]}]));
+  Menu.setApplicationMenu(Menu.buildFromTemplate([...(process.platform==='darwin'?[{role:'appMenu'}]:[]),{role:'editMenu'},{label:'Tabs',submenu:[key('New tab','CmdOrCtrl+T','new'),key('Close tab','CmdOrCtrl+W','close'),key('Address bar','CmdOrCtrl+L','focus'),key('Reload','CmdOrCtrl+R','reload'),key('History','CmdOrCtrl+H','history'),key('Downloads','CmdOrCtrl+J','downloads'),key('New private tab','CmdOrCtrl+Shift+N','private'),key('Reopen closed tab','CmdOrCtrl+Shift+T','reopen'),key('Find on page','CmdOrCtrl+F','find'),key('Zoom in','CmdOrCtrl+=','zin'),key('Zoom out','CmdOrCtrl+-','zout'),key('Actual size','CmdOrCtrl+0','z0'),key('Inspect','F12','inspect'),{role:'togglefullscreen'}]}]));
   open();
   ElectronBlocker.fromPrebuiltAdsAndTracking(fetch,{path:path.join(app.getPath('userData'),'adblock.bin'),read:fs.promises.readFile,write:fs.promises.writeFile})
     .then(b=>{b.config.loadCosmeticFilters=false;blocker=b;sessions.forEach(shield)}).catch(console.error);
