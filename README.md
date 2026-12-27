@@ -22,7 +22,7 @@
 ## Features
 
 - **Ad and tracker blocking.** Powered by the open-source Ghostery blocker.
-- **Private windows.** No history, and cookies are cleared on close.
+- **Private tabs.** No history, and cookies are cleared on close.
 - **History and downloads.** Reopen pages and find downloaded files.
 - **Clear browsing data.** Remove history, cookies and cache from inside the app.
 - **Camera and microphone.** Websites ask first, so video and voice calls work.
@@ -57,7 +57,7 @@ Requires 64-bit Windows 10 or later.
 | Reload the page | `Ctrl` + `R` |
 | History | `Ctrl` + `H` |
 | Downloads | `Ctrl` + `J` |
-| New private window | `Ctrl` + `Shift` + `N` |
+| New private tab | `Ctrl` + `Shift` + `N` |
 
 ## Privacy
 
