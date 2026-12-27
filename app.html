@@ -8,9 +8,11 @@ button,input{font:inherit;color:inherit;border:0;outline:0;background:none;curso
 .i{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .glass{background:radial-gradient(300px circle at var(--mx,-999px) var(--my,-999px),#ffffff1f,transparent 60%),linear-gradient(135deg,#ffffff14,#ffffff05);backdrop-filter:blur(30px) saturate(170%);border:1px solid var(--line);box-shadow:inset 0 1px 0 #ffffff1a,0 16px 50px #0007}
 .blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
-.blobs i{position:fixed;z-index:-1;width:52vmax;height:52vmax;left:-18vmax;top:-18vmax;border-radius:42% 58% 63% 37%;background:radial-gradient(circle at 35% 30%,#8d8d96,#2a2a30 45%,transparent 70%);filter:blur(40px);animation:morph 16s ease-in-out infinite alternate;transition:opacity 1s}
-.blobs i+i{left:62vw;top:45vh;animation-delay:-7s}.private .blobs i{opacity:.08}.still .blobs i{animation-play-state:paused}
-@keyframes morph{to{border-radius:64% 36% 38% 62%;translate:14vw 8vh;rotate:150deg}}
+.blobs i{position:fixed;width:70vmax;height:70vmax;left:-30vmax;top:-30vmax;background:radial-gradient(closest-side,#8d8d9650,#34343a30 55%,transparent);animation:drift 18s ease-in-out infinite alternate;transition:opacity 1s}
+.blobs i+i{left:55vw;top:35vh;animation-delay:-7s}.private .blobs i{opacity:.08}.still .blobs i,.browsing .blobs i{animation-play-state:paused}
+@keyframes drift{to{translate:12vw 8vh;scale:1.2}}
+#list>.r{display:flex;align-items:center;gap:4px;padding:2px 6px 2px 0}
+.r>button:first-child{flex:1;min-width:0;padding:11px 16px;border-radius:12px;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 aside{grid-row:1/3;display:flex;flex-direction:column;gap:8px;padding:14px 10px;min-height:0;-webkit-app-region:drag}
 .brand,.row2,.foot{display:flex;align-items:center;gap:8px}.brand{font-size:16px;font-weight:700;padding:0 6px 8px}.foot{justify-content:space-around}
 .row2 button{display:flex;align-items:center;justify-content:center;gap:8px;height:38px;border-radius:12px;transition:.2s}#new{flex:1}#priv{width:42px}
@@ -33,7 +35,7 @@ main{position:relative;margin:0 10px 10px 0;min-width:0}
 #load.go{animation:load 8s cubic-bezier(.1,.8,.2,1) forwards}@keyframes load{to{scale:.95 1}}
 #views{position:absolute;inset:0;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--panel)}
 .view{position:absolute;inset:0;width:100%;height:100%;display:flex;visibility:hidden}
-.view.on{visibility:visible;animation:in .45s cubic-bezier(.2,.8,.2,1)}@keyframes in{from{opacity:0;scale:.95;filter:blur(12px)}}
+.view.on{visibility:visible;animation:in .45s cubic-bezier(.2,.8,.2,1)}@keyframes in{from{opacity:0;scale:.97}}
 #home{flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;overflow:auto}
 #clock{font-size:84px;font-weight:200;letter-spacing:-3px;line-height:1}#hi{color:var(--muted);font-size:17px}
 .big{display:flex;align-items:center;gap:12px;flex:none;width:min(560px,100%);height:54px;padding:0 20px;border-radius:99px;transition:.3s}
@@ -94,21 +96,47 @@ const SEARCH='https://search.brave.com/search?q=';
 function fx(mute,ring){
   window.__mute=mute;window.__off=!ring;
   if(window.__snd)return;
-  let ac,last,x=0,y=0,a=0,b=0;
-  const tone=(f,to,d,v=.07,type='sine',at=0)=>{if(window.__mute)return;ac??=new AudioContext();const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)};
-  const S=window.__snd={hover:()=>tone(1400,1750,.035,.018),click:()=>tone(620,230,.09,.09),type:()=>tone(1700+Math.random()*600,700,.03,.035,'triangle'),on:()=>{tone(520,780,.09);tone(780,1170,.12,.07,'sine',.07)},off:()=>{tone(880,590,.09);tone(590,320,.12,.07,'sine',.07)},open:()=>tone(260,900,.18),close:()=>tone(760,150,.18),dive:()=>{tone(420,50,.8,.18);tone(210,35,1,.12,'triangle')},rise:()=>tone(90,650,.45,.12),star:()=>[880,1175,1568].forEach((f,i)=>tone(f,f,.16,.05,'sine',i*.07))};
+  let ac,last,x=0,y=0,a=0,b=0,raf=0;
+  const C={},R=()=>Math.random();
+  // Built from noise and damped resonances, like real objects. parts: [hz, gain, decay]
+  const make=(dur,parts,noise)=>{const sr=ac.sampleRate,buf=ac.createBuffer(1,sr*dur|0,sr),d=buf.getChannelData(0);let n=0;
+    for(let i=0;i<d.length;i++){const t=i/sr;let v=0;
+      for(const[f,g,k]of parts)v+=g*Math.sin(6.283*f*t)*Math.exp(-t/k);
+      if(noise){n+=noise[2]*(R()*2-1-n);v+=noise[0]*n*Math.exp(-t/noise[1])}
+      d[i]=v*Math.min(1,t/.0008)}
+    return buf};
+  const air=(dur,from,to,g)=>{const sr=ac.sampleRate,buf=ac.createBuffer(1,sr*dur|0,sr),d=buf.getChannelData(0);let m=0,n=0;
+    for(let i=0;i<d.length;i++){const p=i/d.length,c=from*(to/from)**p;m+=c*(R()*2-1-m);n+=c*(m-n);d[i]=n*g*Math.sin(3.1416*p)**2}
+    return buf};
+  const play=(id,build,vol,rate=1,at=0)=>{if(window.__mute)return;ac??=new AudioContext();const src=ac.createBufferSource(),g=ac.createGain();src.buffer=C[id]??=build();src.playbackRate.value=rate;g.gain.value=vol;src.connect(g).connect(ac.destination);src.start(ac.currentTime+at)};
+  const wood=(f,vol,at=0)=>play('w'+f,()=>make(.25,[[f,.3,.055],[f*3.98,.035,.012]],[.3,.002,.3]),vol,1,at);
+  const S=window.__snd={
+    type:k=>{const big=k===' '||k==='Enter'||k==='Backspace';
+      play(big?'big':'k'+(R()*6|0),()=>big?make(.12,[[115,.55,.026],[290,.25,.013],[880,.05,.006]],[1,.006,.13]):make(.09,[[165+R()*45,.5,.017],[370+R()*80,.24,.009],[1050+R()*350,.05,.005]],[1.1,.0045,.19]),.9,.96+R()*.08)},
+    up:()=>play('up',()=>make(.04,[[600,.07,.006],[1450,.03,.004]],[.6,.0025,.28]),.4,.95+R()*.1),
+    click:()=>play('c',()=>make(.04,[[780,.16,.006],[2200,.04,.003]],[.7,.002,.3]),.5),
+    hover:()=>play('h',()=>make(.02,[[2400,.05,.003]],[.5,.0012,.45]),.14),
+    on:()=>{wood(523,.6);wood(784,.6,.065)},
+    off:()=>{wood(784,.5);wood(523,.6,.065)},
+    open:()=>{play('oa',()=>air(.2,.02,.17,3),.45);wood(622,.35,.05)},
+    close:()=>{play('ca',()=>air(.2,.14,.015,3),.45);wood(330,.4,.02)},
+    dive:()=>{play('da',()=>air(1,.11,.004,5),.9);play('db',()=>make(.8,[[55,.3,.28],[82,.12,.2]]),.7)},
+    rise:()=>play('r',()=>air(.55,.006,.13,4.5),.8),
+    star:()=>play('s',()=>make(.7,[[1319,.13,.2],[1976,.07,.15],[2637,.025,.09]]),.55)};
   const top='position:fixed;pointer-events:none;z-index:2147483647;border-radius:50%;';
   const r=document.createElement('div');
   r.style.cssText=top+'left:0;top:0;width:32px;height:32px;margin:-16px;border:1px solid #fff9;box-shadow:inset 0 1px 5px #fff8,0 0 8px #000a;opacity:0;transition:scale .25s,opacity .25s';
   document.documentElement.append(r);
   const hit=e=>e.target.closest?.('a,button,input,label,.tab');
   addEventListener('mouseover',e=>{const h=hit(e);if(h&&h!==last)S.hover();last=h},true);
-  addEventListener('keydown',e=>{if(e.key.length===1||e.key==='Backspace'||e.key==='Enter')S.type()},true);
-  addEventListener('mousemove',e=>{x=e.clientX;y=e.clientY;r.style.opacity=window.__off?0:1;r.style.scale=hit(e)?1.6:1;
+  addEventListener('keydown',e=>{if(!e.repeat)S.type(e.key)},true);
+  addEventListener('keyup',()=>S.up(),true);
+  // The ring animates only while it is catching up, so idle pages cost nothing
+  const move=()=>{a+=(x-a)*.22;b+=(y-b)*.22;r.style.translate=`${a}px ${b}px`;raf=Math.abs(x-a)+Math.abs(y-b)>.5?requestAnimationFrame(move):0};
+  addEventListener('mousemove',e=>{x=e.clientX;y=e.clientY;raf||=requestAnimationFrame(move);r.style.opacity=window.__off?0:1;r.style.scale=hit(e)?1.6:1;
     const g=e.target.closest?.('.glass');if(g){const q=g.getBoundingClientRect();g.style.setProperty('--mx',x-q.left+'px');g.style.setProperty('--my',y-q.top+'px')}},true);
   addEventListener('mouseout',e=>{if(!e.relatedTarget||e.relatedTarget.tagName==='WEBVIEW')r.style.opacity=0},true);
-  addEventListener('mousedown',e=>{S.click();if(window.__off)return;const s=document.createElement('div');s.style.cssText=top+`left:${e.clientX-20}px;top:${e.clientY-20}px;width:40px;height:40px;border:2px solid #fff;box-shadow:0 0 12px #000a,inset 0 0 12px #fff8`;document.documentElement.append(s);s.animate([{scale:.2,opacity:1},{scale:3,opacity:0}],550).onfinish=()=>s.remove()},true);
-  (function f(){a+=(x-a)*.22;b+=(y-b)*.22;r.style.translate=`${a}px ${b}px`;requestAnimationFrame(f)})();
+  addEventListener('mousedown',e=>{S.click();if(window.__off)return;const p=document.createElement('div');p.style.cssText=top+`left:${e.clientX-20}px;top:${e.clientY-20}px;width:40px;height:40px;border:2px solid #fff;box-shadow:0 0 12px #000a,inset 0 0 12px #fff8`;document.documentElement.append(p);p.animate([{scale:.2,opacity:1},{scale:3,opacity:0}],550).onfinish=()=>p.remove()},true);
 }
 const get=k=>JSON.parse(localStorage[k]||'[]'),put=(k,v)=>localStorage[k]=JSON.stringify(v),save=()=>put('cfg',cfg);
 const el=(tag,text,fn)=>{const x=document.createElement(tag);x.textContent=text;x.onclick=fn;return x};
@@ -127,7 +155,7 @@ function newTab(url,priv){
 function select(t){
   const was=document.body.classList.contains('private');cur=t;
   tabs.forEach(x=>{x.el.classList.toggle('on',x===t);x.wv?.classList.toggle('on',x===t)});
-  $('#home').classList.toggle('on',!t.wv);$('#load').classList.remove('go');$('#q').blur();
+  $('#home').classList.toggle('on',!t.wv);document.body.classList.toggle('browsing',!!t.wv);$('#load').classList.remove('go');$('#q').blur();
   document.body.classList.toggle('private',t.priv);
   if(t.priv!==was){
     __snd[t.priv?'dive':'rise']();
@@ -154,7 +182,7 @@ function load(v){
   on('did-start-loading',()=>t===cur&&$('#load').classList.add('go'));
   on('did-stop-loading',()=>{if(t===cur)$('#load').classList.remove('go');sync()});
   on('dom-ready',()=>{t.ready=true;if(cfg.ring)w.insertCSS(`html,body{cursor:${CUR}}`);w.executeJavaScript(`(${fx})(${!!cfg.mute},${!!cfg.ring})`);sync()});
-  $('#views').append(w);$('#home').classList.remove('on');
+  $('#views').append(w);document.body.classList.add('browsing');$('#home').classList.remove('on');
 }
 function sync(){
   const w=cur.ready?cur.wv:null,url=w?w.getURL():'';
@@ -169,26 +197,38 @@ function apply(){
   tabs.forEach(t=>t.ready&&t.wv.executeJavaScript(`window.__mute=${!!cfg.mute};window.__off=${!cfg.ring}`));
 }
 function got(x){
+  if(gone.has(x.id))return;
   if(!dls[x.id]){__snd.open();$('#dl').animate([{scale:1},{scale:1.7},{scale:1}],600)}
   if(x.state==='completed'&&dls[x.id]?.state!=='completed')__snd.star();
   dls[x.id]=x;if(!x.priv)put('dls',{...JSON.parse(localStorage.dls||'{}'),[x.id]:x});
   if(view==='downloads')lib(view);
 }
+const gone=new Set();
+const drop=d=>{__snd.close();d.animate([{},{opacity:0,translate:'60px 0'}],200).onfinish=()=>d.remove()};
+const row=(text,go,del)=>{const d=el('div',''),x=el('button','',()=>{del();drop(d)});d.className='r';x.className='ib';x.title='Remove';x.innerHTML=icon('x');d.append(el('button',text,go),x);return d};
+const sure=(label,done,fn)=>el('button',label,async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Select again to confirm';return}delete b.dataset.sure;await fn();__snd.star();b.textContent=done});
 function lib(v){
   view=v;$('#lib').hidden=!v;if(!v)return;
   $('#libt').textContent=v[0].toUpperCase()+v.slice(1);
   const sw=(label,val,fn)=>{const b=el('button',label,()=>{val=!val;b.classList.toggle('is',val);if(!val)__snd.off();fn(val);apply();save();if(val)__snd.on()});b.className=val?'sw is':'sw';return b};
   let rows;
-  if(v==='history')rows=get('hist').map(h=>el('button',`${h.t} — ${h.u}`,()=>{lib('');load(h.u)}));
-  else if(v==='downloads')rows=Object.values(dls).reverse().map(x=>el('button',`${x.name} — ${x.state==='completed'?'Show in folder':x.state==='progressing'?Math.round(100*x.got/(x.total||1))+'%':x.state}`,()=>x.file&&hippo.ask('show',x.file)));
-  else rows=[
+  if(v==='history'){
+    const items=get('hist').map(h=>row(`${h.t} — ${h.u}`,()=>{lib('');load(h.u)},()=>{const all=get('hist'),k=all.findIndex(n=>n.u===h.u&&n.t===h.t);if(k>=0)all.splice(k,1);put('hist',all)}));
+    const find=el('input','');find.placeholder='Search history';
+    find.oninput=()=>items.forEach(i=>i.hidden=!i.textContent.toLowerCase().includes(find.value.toLowerCase()));
+    rows=items.length?[find,sure('Clear all history','History cleared',()=>{localStorage.removeItem('hist');lib(v)}),...items]:[];
+  }else if(v==='downloads'){
+    const items=Object.values(dls).reverse().map(x=>row(`${x.name} — ${x.state==='completed'?'Show in folder':x.state==='progressing'?Math.round(100*x.got/(x.total||1))+'%':x.state}`,()=>x.file&&hippo.ask('show',x.file),()=>{gone.add(x.id);delete dls[x.id];const all=JSON.parse(localStorage.dls||'{}');delete all[x.id];put('dls',all)}));
+    rows=items.length?[sure('Clear downloads list (files stay on your computer)','List cleared',()=>{Object.keys(dls).forEach(k=>gone.add(k));dls={};localStorage.removeItem('dls');lib(v)}),...items]:[];
+  }else rows=[
     sw('Sounds',!cfg.mute,on=>cfg.mute=!on),
     sw('Ad and tracker blocking',cfg.block!==false,on=>{cfg.block=on;hippo.ask('shields',on)}),
     sw('Liquid motion',cfg.motion,on=>cfg.motion=on),
     sw('Glass cursor',cfg.ring,on=>cfg.ring=on),
     el('button',cfg.sync?`Bookmarks sync folder: ${cfg.sync}`:'Sync bookmarks through a cloud folder',async()=>{const f=await hippo.ask('pick');if(f){cfg.sync=f;save();await cloud(true);lib(v)}}),
     el('button','Add an unpacked extension',async e=>{const b=e.target,f=await hippo.ask('pick');if(!f)return;try{b.textContent='Added '+await hippo.ask('ext',f);cfg.exts=[...new Set([...(cfg.exts||[]),f])];save();__snd.on()}catch{b.textContent='That folder isn’t a supported extension';__snd.off()}}),
-    el('button','Clear history, cookies and cache',async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Select again to clear everything';return}await hippo.ask('clear');localStorage.removeItem('hist');localStorage.removeItem('dls');dls={};b.textContent='Cleared';__snd.star()})
+    sure('Clear cache and cookies','Cache and cookies cleared',()=>hippo.ask('clear')),
+    sure('Clear all history','History cleared',()=>localStorage.removeItem('hist'))
   ];
   $('#list').replaceChildren(...(rows.length?rows:[el('p','Nothing here yet.')]));
 }
