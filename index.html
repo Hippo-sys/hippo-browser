@@ -113,7 +113,7 @@ html.cc,html.cc *{cursor:none!important}
 .clock{font-size:clamp(3rem,8vw,5rem);font-weight:800;line-height:1}
 .float{animation:float 4s ease-in-out infinite}@keyframes float{50%{translate:0 -12px;rotate:4deg}}
 .quick button{font:600 .9rem "Bricolage Grotesque",system-ui,sans-serif;color:var(--fog);background:#ffffff1a;border:1px solid #fff3;border-radius:99px;padding:11px 20px;cursor:pointer;transition:translate .2s,background .2s}
-.quick button:hover{background:#fff4;translate:0 -5px}
+.quick button:hover{background:#fff4;scale:1.06}
 .win.max{position:fixed;inset:0;z-index:20;border-radius:0;display:flex;flex-direction:column;background:#0a0a0cf2;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);animation:page .4s}
 .max .view{flex:1;overflow:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#splash{display:none}}
@@ -149,11 +149,13 @@ html.cc,html.cc *{cursor:none!important}
 <section id="features">
 <h2>Heavyweight features,<br>light touch.</h2>
 <dl>
+<div><dt>Ad and tracker blocking</dt><dd>Ads and trackers are stopped before they load, and you can switch blocking off.</dd></div>
+<div><dt>Private windows</dt><dd>Their history isn’t saved, and their cookies are cleared when you close them.</dd></div>
 <div><dt>Lively tabs</dt><dd>Tabs spring open and slide away. Ctrl+T opens one and Ctrl+W closes it.</dd></div>
 <div><dt>Liquid glass</dt><dd>Frosted panels catch the light as your pointer moves over them.</dd></div>
 <div><dt>Glass cursor</dt><dd>A soft ring follows your pointer and ripples when you click.</dd></div>
 <div><dt>Bookmarks</dt><dd>Press the star to save a page, and it appears on your start page.</dd></div>
-<div><dt>Your search engine</dt><dd>Choose DuckDuckGo, Google or Bing.</dd></div>
+<div><dt>Brave Search</dt><dd>Searches go to Brave Search from the first launch.</dd></div>
 <div><dt>Guided setup</dt><dd>A short animated setup gets you started, and you can reopen it at any time.</dd></div>
 </dl>
 </section>
@@ -165,7 +167,7 @@ html.cc,html.cc *{cursor:none!important}
 <li>No account is needed.</li>
 <li>Your bookmarks and settings stay on your computer.</li>
 <li>Hippo sends no usage reports.</li>
-<li>Websites can’t use your camera, microphone or location.</li>
+<li>Websites must ask before using your camera or microphone.</li>
 </ul>
 </div>
 </section>
@@ -200,7 +202,7 @@ const pages={
 'hippo://read':()=>`<article><h3>How hippos keep cool</h3><p>Hippos spend much of the day in water, often with only their eyes, ears and nostrils above the surface. Their skin also releases a reddish, oily fluid that helps shield it from the sun.</p></article>`,
 'hippo://bookmarks':()=>`<h3>Bookmarks</h3><div class="quick">${marks.map(chip).join('')||'Press ☆ on any page to save it here.'}</div>`,
 'hippo://settings':()=>`<h3>Settings</h3><div class="quick"><button data-set="cc">Custom cursor: ${root.classList.contains('cc')?'on':'off'}</button><button data-set="still">Liquid motion: ${root.classList.contains('still')?'off':'on'}</button></div>`};
-const web=t=>{const u=/^\S+\.\S+$/.test(t)?'https://'+t.replace(/^https?:\/\//,''):'https://duckduckgo.com/?q='+encodeURIComponent(t);return `<h3>${esc(t)}</h3><p>This demo can’t load live sites.</p><a class="btn solid" href="${esc(u)}" target="_blank" rel="noopener">Open in your current browser</a>`};
+const web=t=>{const u=/^\S+\.\S+$/.test(t)?'https://'+t.replace(/^https?:\/\//,''):'https://search.brave.com/search?q='+encodeURIComponent(t);return `<h3>${esc(t)}</h3><p>This demo can’t load live sites.</p><a class="btn solid" href="${esc(u)}" target="_blank" rel="noopener">Open in your current browser</a>`};
 function render(fresh){
 const u=now(),c=tabs[at];
 $('#tabs').innerHTML='<span class="dots"><i></i><i></i><i></i></span>'+tabs.map((t,i)=>`<button data-tab="${i}" aria-selected="${i===at}" class="${t===fresh?'new':''}"><span>${esc(names[t.h[t.i]]||t.h[t.i])}</span>${tabs.length>1?`<b data-close="${i}">×</b>`:''}</button>`).join('')+'<button class="nb" id="add" aria-label="New tab">+</button>';

@@ -11,11 +11,11 @@ button,input{font:inherit;color:inherit;border:0;outline:0;background:none;curso
 #tabs{display:flex;gap:6px;padding:8px 10px 0;-webkit-app-region:drag}
 #tabs>*:not(#drag){-webkit-app-region:no-drag}#drag{flex:1}
 .tab{flex:0 1 190px;min-width:0;display:flex;justify-content:space-between;gap:8px;padding:8px 14px;border-radius:14px;white-space:nowrap;overflow:hidden;animation:tabin .45s cubic-bezier(.2,1.5,.4,1);transition:translate .2s,background .3s}
-.tab:hover{translate:0 -2px}.tab.on{background:#ffffff38}
+.tab:hover{filter:brightness(1.35)}.tab.on{background:#ffffff38}
 .tab span{overflow:hidden;text-overflow:ellipsis}
 @keyframes tabin{from{flex-basis:0;opacity:0;translate:0 30px;scale:.5}}
 .b{flex:none;width:34px;height:34px;border-radius:50%;font-size:17px;transition:.2s}
-.b:hover{background:#fff3;translate:0 -2px}.b:active{scale:.75}.b:disabled{opacity:.3}
+.b:enabled:hover{background:#fff3;scale:1.1}.b:enabled:active{scale:.92}.b:disabled{opacity:.3}
 #bar{display:flex;gap:4px;margin:8px 10px 4px;padding:5px;border-radius:99px}
 #q,#s{background:#000a;border-radius:99px;padding:0 18px;transition:box-shadow .3s}#q{flex:1;min-width:0}
 #q:focus,#s:focus{box-shadow:0 0 0 2px #fff8,0 0 34px #fff4}
@@ -30,7 +30,7 @@ button,input{font:inherit;color:inherit;border:0;outline:0;background:none;curso
 .float{animation:float 4s ease-in-out infinite}@keyframes float{50%{translate:0 -14px;rotate:5deg}}
 #marks,.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:90%}
 #marks button,#card button{padding:11px 20px;border-radius:99px;background:#fff2;transition:.25s;animation:rise .5s both}
-#marks button:hover,#card button:hover{background:#fff4;translate:0 -4px;box-shadow:0 8px 24px #fff3}
+#marks button:hover,#card button:hover{background:#fff4;scale:1.06;box-shadow:0 8px 24px #fff3}
 #card button.sel,#card button[data-n]{background:#eee;color:#000}
 @keyframes rise{from{opacity:0;translate:0 30px}}
 #setup{position:fixed;inset:0;display:grid;place-items:center;background:#0009;backdrop-filter:blur(14px);z-index:5}
@@ -43,20 +43,28 @@ progress{appearance:none;width:100%;height:4px}progress::-webkit-progress-bar{ba
 @keyframes surface{from{opacity:0;translate:0 100px;scale:.4}}@keyframes gone{to{opacity:0;visibility:hidden}}
 #toast{position:fixed;right:20px;bottom:20px;z-index:6;display:flex;gap:14px;align-items:center;padding:10px 10px 10px 22px;border-radius:99px;animation:rise .7s cubic-bezier(.2,1.6,.4,1)}
 #toast button{background:#eee;color:#000;border-radius:99px;padding:9px 18px}
+#drag{text-align:center;align-self:center;opacity:.7}
+#lib{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#0009;backdrop-filter:blur(12px)}
+#lib>div{width:min(680px,92%);height:min(560px,85%);display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:28px;animation:in .4s}
+#lib button{padding:10px 16px;border-radius:99px;background:#ffffff14;text-align:left;transition:background .2s}
+#lib button:hover{background:#fff3}#lib button.sel{background:#eee;color:#000}
+#list{overflow:auto;display:flex;flex-direction:column;gap:6px}
+#list>*{flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <svg width="0" height="0" style="position:absolute"><symbol id="h" viewBox="0 0 32 32"><g fill="#ededef"><circle cx="8" cy="7" r="3.5"/><circle cx="24" cy="7" r="3.5"/><rect x="7" y="6" width="18" height="18" rx="8"/><ellipse cx="16" cy="22" rx="13" ry="8"/></g><g><circle cx="12" cy="12" r="1.6"/><circle cx="20" cy="12" r="1.6"/><ellipse cx="11" cy="21" rx="1.6" ry="2.2"/><ellipse cx="21" cy="21" rx="1.6" ry="2.2"/></g></symbol></svg>
 <div class="blobs"><i></i><i></i><i></i></div>
 <div id="tabs"><button class="b" id="add" title="New tab">+</button><span id="drag"></span><button class="b" data-w="min">−</button><button class="b" data-w="max">▢</button><button class="b" data-w="close">×</button></div>
-<div id="bar" class="glass"><button class="b" id="back">‹</button><button class="b" id="fwd">›</button><button class="b" id="re">↻</button><input id="q" placeholder="Search or enter an address"><button class="b" id="star" title="Bookmark">☆</button><button class="b" id="gear" title="Setup">⚙</button></div>
+<div id="bar" class="glass"><button class="b" id="back">‹</button><button class="b" id="fwd">›</button><button class="b" id="re">↻</button><input id="q" placeholder="Search with Brave or enter an address"><button class="b" id="star" title="Bookmark">☆</button><button class="b" id="gear" title="Setup">⚙</button><button class="b" id="menu" title="History, downloads and settings">☰</button></div>
 <div id="load"></div>
 <main id="views"><section id="home" class="view glass"><svg class="float" width="120" height="120"><use href="#h"/></svg><div id="clock"></div><input id="s" placeholder="Where to today?"><div id="marks"></div></section></main>
 <div id="setup" hidden><div id="card" class="glass"></div></div>
 <div id="toast" class="glass" hidden><span>A new version is ready.</span><button>Restart to update</button></div>
+<div id="lib" hidden><div class="glass"><nav><button data-v="history">History</button> <button data-v="downloads">Downloads</button> <button data-v="settings">Settings</button> <button data-v="">Close</button></nav><div id="list"></div></div></div>
 <div id="splash"><svg width="150" height="150"><use href="#h"/></svg></div>
 <script>
 const $=s=>document.querySelector(s);
 const CUR=`url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><circle cx='11' cy='11' r='4' fill='white' stroke='black'/></svg>") 11 11,auto`;
-const engines={DuckDuckGo:'https://duckduckgo.com/?q=',Google:'https://www.google.com/search?q=',Bing:'https://www.bing.com/search?q='};
+const SEARCH='https://search.brave.com/search?q=';
 // Glass ring and click ripple; also injected into web pages
 function fx(){
   if(window.__fx)return;window.__fx=1;
@@ -69,7 +77,7 @@ function fx(){
     const g=e.target.closest?.('.glass');if(g){const q=g.getBoundingClientRect();g.style.setProperty('--mx',x-q.left+'px');g.style.setProperty('--my',y-q.top+'px')}},true);
   addEventListener('mouseout',e=>{if(!e.relatedTarget||e.relatedTarget.tagName==='WEBVIEW')r.style.opacity=0},true);
   addEventListener('mousedown',e=>{const s=document.createElement('div');s.style.cssText=top+`left:${e.clientX-20}px;top:${e.clientY-20}px;width:40px;height:40px;border:2px solid #fff;box-shadow:0 0 12px #000a,inset 0 0 12px #fff8`;document.documentElement.append(s);s.animate([{scale:.2,opacity:1},{scale:3,opacity:0}],550).onfinish=()=>s.remove()},true);
-  (function f(){a+=(x-a)*.2;b+=(y-b)*.2;r.style.transform=`translate(${a}px,${b}px)`;requestAnimationFrame(f)})();
+  (function f(){a+=(x-a)*.2;b+=(y-b)*.2;r.style.translate=`${a}px ${b}px`;requestAnimationFrame(f)})();
 }
 let cfg=JSON.parse(localStorage.cfg||'null'),marks=JSON.parse(localStorage.marks||'[]'),tabs=[],cur,step=0,draft;
 function newTab(url){
@@ -85,16 +93,16 @@ function closeTab(t){
   t.el.animate([{},{flexBasis:'0px',padding:0,opacity:0,translate:'0 30px'}],{duration:240,fill:'forwards'}).onfinish=()=>t.el.remove();
   if(!tabs.length)newTab();else if(cur===t)select(tabs[Math.max(0,i-1)]);
 }
-const toURL=v=>/^https?:\/\//i.test(v)?v:/^(localhost(:\d+)?|[^\s\/]+\.[a-z]{2,})(\/\S*)?$/i.test(v)?'https://'+v:engines[cfg.engine]+encodeURIComponent(v);
+const toURL=v=>/^https?:\/\//i.test(v)?v:/^(localhost(:\d+)?|[^\s\/]+\.[a-z]{2,})(\/\S*)?$/i.test(v)?'https://'+v:SEARCH+encodeURIComponent(v);
 function load(v){
   if(!v.trim())return;const t=cur,url=toURL(v.trim());
   if(t.wv){t.wv.src=url;return}
-  const w=t.wv=document.createElement('webview');w.className='view on';w.setAttribute('allowpopups','');w.src=url;
+  const w=t.wv=document.createElement('webview');w.className='view on';w.setAttribute('allowpopups','');w.setAttribute('partition',PART);w.src=url;
   const on=(n,f)=>w.addEventListener(n,f);
-  on('page-title-updated',e=>t.el.firstChild.textContent=e.title);
+  on('page-title-updated',e=>{t.el.firstChild.textContent=e.title;retitle(t.url,e.title)});
   on('did-start-loading',()=>t===cur&&$('#load').classList.add('go'));
   on('did-stop-loading',()=>{if(t===cur)$('#load').classList.remove('go');sync()});
-  on('did-navigate',sync);on('did-navigate-in-page',sync);
+  on('did-navigate',e=>{log(t.url=e.url);sync()});on('did-navigate-in-page',e=>{if(e.isMainFrame)log(t.url=e.url);sync()});
   on('dom-ready',()=>{t.ready=true;if(cfg.ring){w.insertCSS(`html,body{cursor:${CUR}}`);w.executeJavaScript(`(${fx})()`)}sync()});
   $('#views').append(w);$('#home').classList.remove('on');
 }
@@ -107,17 +115,15 @@ function sync(){
 function tiles(){$('#marks').replaceChildren(...marks.map((m,i)=>{const b=document.createElement('button');b.textContent=m.title;b.style.animationDelay=i*.07+'s';b.onclick=()=>load(m.url);return b}))}
 const steps=[
   ()=>'<h1>Welcome to Hippo</h1><p>Set up your browser in a few quick steps.</p><button data-n>Get started</button>',
-  ()=>`<h1>Pick a search engine</h1><div class="row">${Object.keys(engines).map(k=>`<button data-e="${k}" class="${draft.engine===k?'sel':''}">${k}</button>`).join('')}</div><button data-n>Continue</button>`,
   ()=>`<h1>Set the mood</h1><div class="row"><button data-t="motion" class="${draft.motion?'sel':''}">Liquid motion</button><button data-t="ring" class="${draft.ring?'sel':''}">Glass cursor</button></div><button data-n>Continue</button>`,
   ()=>'<h1>Ready to dive in</h1><p>Your browser is set up.</p><button data-n>Open Hippo</button>'];
-const paint=()=>$('#card').innerHTML=`<svg class="float" width="80" height="80"><use href="#h"/></svg><div class="step">${steps[step]()}</div><progress value="${step+1}" max="4"></progress>`;
+const paint=()=>$('#card').innerHTML=`<svg class="float" width="80" height="80"><use href="#h"/></svg><div class="step">${steps[step]()}</div><progress value="${step+1}" max="3"></progress>`;
 function setup(){draft={...cfg};step=0;paint();$('#setup').hidden=false}
 function apply(){window.__off=!cfg.ring;document.body.style.cursor=cfg.ring?CUR:'';document.body.classList.toggle('still',!cfg.motion)}
 $('#card').onclick=e=>{const d=e.target.dataset;
-  if(d.e){draft.engine=d.e;paint()}
-  else if(d.t){draft[d.t]=!draft[d.t];paint()}
+  if(d.t){draft[d.t]=!draft[d.t];paint()}
   else if('n' in d){
-    if(step<3){step++;paint();return}
+    if(step<2){step++;paint();return}
     cfg=draft;localStorage.cfg=JSON.stringify(cfg);apply();
     $('#setup').animate([{},{opacity:0,scale:1.3,filter:'blur(20px)'}],500).onfinish=()=>$('#setup').hidden=true}};
 $('#add').onclick=()=>newTab();
@@ -126,13 +132,51 @@ $('#back').onclick=()=>cur.wv.goBack();
 $('#fwd').onclick=()=>cur.wv.goForward();
 const reload=()=>{$('#re').animate([{rotate:'0deg'},{rotate:'360deg'}],500);if(cur.ready)cur.wv.reload()};
 $('#re').onclick=reload;
-$('#star').onclick=()=>{if(!cur.ready)return;const url=cur.wv.getURL(),n=marks.length;marks=marks.filter(m=>m.url!==url);if(marks.length===n)marks.push({url,title:cur.wv.getTitle()});localStorage.marks=JSON.stringify(marks);tiles();sync();$('#star').animate([{scale:1},{scale:1.9,rotate:'360deg'},{scale:1,rotate:'360deg'}],600)};
+$('#star').onclick=()=>{if(!cur.ready)return;const url=cur.wv.getURL(),n=marks.length;marks=marks.filter(m=>m.url!==url);if(marks.length===n)marks.push({url,title:cur.wv.getTitle()});localStorage.marks=JSON.stringify(marks);localStorage.mt=Date.now();tiles();sync();cloud();$('#star').animate([{scale:1},{scale:1.9,rotate:'360deg'},{scale:1,rotate:'360deg'}],600)};
 for(const i of [$('#q'),$('#s')])i.onkeydown=e=>{if(e.key==='Enter'){const v=i.value;i.value='';i.blur();load(v)}};
 document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>hippo.win(b.dataset.w));
-const cmd={new:()=>newTab(),close:()=>closeTab(cur),focus:()=>$('#q').select(),reload};
-hippo.on(m=>m.update?$('#toast').hidden=false:m.open?newTab(m.open):cmd[m.act]());
+const Q=new URLSearchParams(location.search),PART=Q.get('part')||'persist:web',PRIVATE=PART.startsWith('private');
+const get=k=>JSON.parse(localStorage[k]||'[]'),save=()=>localStorage.cfg=JSON.stringify(cfg);
+const log=u=>{if(PRIVATE||!/^https?:/.test(u))return;const h=get('hist');if(h[0]?.u!==u){h.unshift({u,t:u});localStorage.hist=JSON.stringify(h.slice(0,500))}};
+const retitle=(u,t)=>{const h=get('hist');if(h[0]?.u===u){h[0].t=t;localStorage.hist=JSON.stringify(h)}};
+let view='',dls=PRIVATE?{}:JSON.parse(localStorage.dls||'{}');
+function got(x){
+  if(!dls[x.id])$('#menu').animate([{scale:1},{scale:1.6},{scale:1}],600);
+  dls[x.id]=x;
+  if(!PRIVATE)localStorage.dls=JSON.stringify({...JSON.parse(localStorage.dls||'{}'),[x.id]:x});
+  if(view==='downloads')lib(view);
+}
+const el=(tag,text,fn)=>{const x=document.createElement(tag);x.textContent=text;x.onclick=fn;return x};
+function lib(v){
+  view=v;$('#lib').hidden=!v;if(!v)return;
+  document.querySelectorAll('#lib [data-v]').forEach(b=>b.classList.toggle('sel',b.dataset.v===v));
+  let rows;
+  if(v==='history')rows=get('hist').map(h=>el('button',`${h.t} — ${h.u}`,()=>{lib('');load(h.u)}));
+  else if(v==='downloads')rows=Object.values(dls).reverse().map(x=>el('button',`${x.name} — ${x.state==='completed'?'Show in folder':x.state==='progressing'?Math.round(100*x.got/(x.total||1))+'%':x.state}`,()=>x.file&&hippo.ask('show',x.file)));
+  else rows=[
+    el('button',`Ad and tracker blocking: ${cfg.block===false?'off':'on'}`,()=>{cfg.block=cfg.block===false;save();hippo.ask('shields',cfg.block);lib(v)}),
+    el('button','New private window',()=>hippo.ask('private')),
+    el('button',cfg.sync?`Bookmarks sync folder: ${cfg.sync}`:'Sync bookmarks through a cloud folder',async()=>{const f=await hippo.ask('pick');if(f){cfg.sync=f;save();await cloud(true);lib(v)}}),
+    el('button','Add an unpacked extension',async e=>{const b=e.target,f=await hippo.ask('pick');if(!f)return;try{b.textContent='Added '+await hippo.ask('ext',f);cfg.exts=[...new Set([...(cfg.exts||[]),f])];save()}catch{b.textContent='That folder isn’t a supported extension'}}),
+    el('button','Clear history, cookies and cache',async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Select again to clear everything';return}await hippo.ask('clear');localStorage.removeItem('hist');localStorage.removeItem('dls');dls={};b.textContent='Cleared'})
+  ];
+  $('#list').replaceChildren(...(rows.length?rows:[el('p','Nothing here yet.')]));
+}
+async function cloud(first){
+  if(!cfg.sync||PRIVATE)return;
+  try{const r=await hippo.ask('sync',cfg.sync,{t:first?Date.now():+localStorage.mt||0,marks,first});marks=r.marks;localStorage.mt=r.t;localStorage.marks=JSON.stringify(marks);tiles();sync()}catch{}
+}
+const cmd={history:()=>lib('history'),downloads:()=>lib('downloads'),new:()=>newTab(),close:()=>closeTab(cur),focus:()=>$('#q').select(),reload};
+hippo.on(m=>m.update?$('#toast').hidden=false:m.open?newTab(m.open):m.dl?got(m.dl):cmd[m.act]());
 $('#toast button').onclick=()=>hippo.win('update');
 setInterval(function clock(){$('#clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});return clock}(),1000);
-const first=!cfg;cfg??={engine:'DuckDuckGo',motion:true,ring:true};
+const first=!cfg;cfg??={motion:true,ring:true};
 apply();fx();tiles();newTab();if(first)setup();
+document.querySelectorAll('#lib [data-v]').forEach(b=>b.onclick=()=>lib(b.dataset.v));
+$('#menu').onclick=()=>lib('settings');
+addEventListener('keydown',e=>e.key==='Escape'&&lib(''));
+addEventListener('storage',()=>{marks=get('marks');cfg=JSON.parse(localStorage.cfg||'null')||cfg;tiles()});
+addEventListener('focus',()=>cloud());
+if(PRIVATE)$('#drag').textContent='Private window';
+else{if(cfg.block===false)hippo.ask('shields',false);cfg.exts?.forEach(f=>hippo.ask('ext',f).catch(()=>{}));cloud()}
 </script>

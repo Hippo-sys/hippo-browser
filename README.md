@@ -21,13 +21,20 @@
 
 ## Features
 
+- **Ad and tracker blocking.** Powered by the open-source Ghostery blocker.
+- **Private windows.** No history, and cookies are cleared on close.
+- **History and downloads.** Reopen pages and find downloaded files.
+- **Clear browsing data.** Remove history, cookies and cache from inside the app.
+- **Camera and microphone.** Websites ask first, so video and voice calls work.
+- **Extensions.** Load unpacked extensions (only some Chrome extensions are supported).
+- **Bookmark sync.** Share bookmarks between devices through a cloud folder such as OneDrive.
 - **Liquid glass interface.** Frosted panels float over slowly moving shapes and catch the light under your pointer.
 - **Glass cursor.** A soft ring follows the pointer and ripples when you click, on web pages too.
 - **Animated tabs.** Tabs spring open and slide away, and links that open new windows open as tabs.
 - **Start page.** A clock, a search box and your bookmarks.
 - **Bookmarks.** Select the star to save the current page.
-- **Choice of search engine.** DuckDuckGo, Google or Bing.
-- **Guided setup.** Pick your search engine and effects on first launch, or reopen setup with the gear button.
+- **Brave Search built in.** Nothing to choose or set up.
+- **Guided setup.** Choose your effects on first launch, or reopen setup with the gear button.
 - **Automatic updates.** New versions download in the background, and Hippo offers to restart.
 
 ## Installation
@@ -48,23 +55,23 @@ Requires 64-bit Windows 10 or later.
 | Close tab | `Ctrl` + `W` |
 | Go to the address bar | `Ctrl` + `L` |
 | Reload the page | `Ctrl` + `R` |
+| History | `Ctrl` + `H` |
+| Downloads | `Ctrl` + `J` |
+| New private window | `Ctrl` + `Shift` + `N` |
 
 ## Privacy
 
 - No account is needed.
 - Bookmarks, settings and website data are stored on your computer.
-- Hippo sends no usage reports. It contacts GitHub to check for updates.
-- Websites cannot use your camera, microphone, location or notifications.
-- Your searches go to the search engine you choose, under its privacy policy.
+- Hippo sends no usage reports. It contacts GitHub to check for updates and to download blocking lists.
+- Websites ask before using your camera or microphone, and cannot use your location or send notifications.
+- Your searches go to Brave Search, under its privacy policy.
 
 ## Not included yet
 
-- Ad and tracker blocking
-- Private windows
-- A history page and a downloads list
-- Clearing cookies and cache from inside the app
-- Extensions and syncing between devices
-- Video and voice calls (camera and microphone access is turned off)
+- Screen sharing
+- Syncing history or passwords
+- Installing from the Chrome Web Store
 - Installers for macOS and Linux
 
 ## Development
@@ -85,6 +92,12 @@ npm run dist     # build an installer into dist/
 | `index.html` | Project website |
 | `build/` | Icon and installer artwork |
 | `.github/workflows/build.yml` | Builds and publishes the Windows installer |
+
+## Releasing an update
+
+1. Upload or commit your changes.
+2. Raise `version` in `package.json`, for example from `1.0.0` to `1.0.1`.
+3. GitHub Actions builds the installer and publishes the release. Installed copies then update themselves.
 
 ## Feedback
 
