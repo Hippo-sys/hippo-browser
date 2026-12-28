@@ -117,6 +117,8 @@ html.cc,html.cc *{cursor:none!important}
 .win.max{position:fixed;inset:0;z-index:20;border-radius:0;display:flex;flex-direction:column;background:#0a0a0cf2;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);animation:page .4s}
 .max .view{flex:1;overflow:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#splash{display:none}}
+.demo{display:block;width:100%;height:min(660px,82vh);border:1px solid #ffffff29;border-radius:18px;background:#101013;box-shadow:0 40px 120px #000c}
+.over #ring,.over #dot{display:none!important}
 </style>
 </head>
 <body>
@@ -139,24 +141,17 @@ html.cc,html.cc *{cursor:none!important}
 <div class="actions"><a class="btn solid" href="#download">Download Hippo</a><button class="btn" id="launch">Open the browser</button></div>
 </div>
 
-<div class="win" id="win" aria-label="Hippo Browser demo">
-<div class="tabs" id="tabs"></div>
-<div class="bar"><button class="nb" id="back" aria-label="Back">‹</button><button class="nb" id="fwd" aria-label="Forward">›</button><button class="nb" id="re" aria-label="Reload">↻</button><input id="url" aria-label="Address and search" placeholder="Search or enter an address" autocomplete="off" spellcheck="false"><button class="nb" id="star" aria-label="Bookmark this page">☆</button><button class="nb" id="full" aria-label="Full screen">⤢</button></div>
-<div id="load"></div>
-<div class="view" id="view"></div>
-</div>
+<iframe class="demo" id="demo" src="demo.html" title="Hippo Browser demo" allow="fullscreen"></iframe>
 
 <section id="features">
 <h2>Heavyweight features,<br>light touch.</h2>
 <dl>
-<div><dt>Ad and tracker blocking</dt><dd>Ads and trackers are stopped before they load, and you can switch blocking off.</dd></div>
-<div><dt>Private tabs</dt><dd>Their history isn’t saved, and their cookies are cleared when you close them.</dd></div>
-<div><dt>Lively tabs</dt><dd>Tabs spring open and slide away. Ctrl+T opens one and Ctrl+W closes it.</dd></div>
-<div><dt>Liquid glass</dt><dd>Frosted panels catch the light as your pointer moves over them.</dd></div>
-<div><dt>Glass cursor</dt><dd>A soft ring follows your pointer and ripples when you click.</dd></div>
-<div><dt>Bookmarks</dt><dd>Press the star to save a page, and it appears on your start page.</dd></div>
-<div><dt>Brave Search</dt><dd>Searches go to Brave Search from the first launch.</dd></div>
-<div><dt>Guided setup</dt><dd>A short animated setup gets you started, and you can reopen it at any time.</dd></div>
+<div><dt>Private tabs</dt><dd>The whole window turns darker, and nothing goes into your history.</dd></div>
+<div><dt>Sidebar tabs</dt><dd>Tabs spring in from the side. Right-click one to duplicate or mute it.</dd></div>
+<div><dt>Right-click tools</dt><dd>Save or copy images, open links, print pages and inspect them.</dd></div>
+<div><dt>Ad and tracker blocking</dt><dd>Ads and trackers are stopped before they load.</dd></div>
+<div><dt>History and downloads</dt><dd>Search your history and remove any item you like.</dd></div>
+<div><dt>Sounds you choose</dt><dd>Soft interface sounds and keyboard styles, with a volume slider.</dd></div>
 </dl>
 </section>
 
@@ -191,42 +186,8 @@ html.cc,html.cc *{cursor:none!important}
 const $=q=>document.querySelector(q),$$=q=>document.querySelectorAll(q),root=document.documentElement;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 document.body.insertAdjacentHTML('afterbegin','<div id="splash"><svg width="130" height="130"><use href="#hippo"/></svg></div><div class="blobs"><i></i><i></i><i></i></div><div id="prog"></div><div id="ring"></div><div id="dot"></div>');
-const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-const names={'hippo://start':'New tab','hippo://read':'Hippo facts','hippo://bookmarks':'Bookmarks','hippo://settings':'Settings'};
-let marks=[];try{marks=JSON.parse(localStorage.getItem('hippo-marks'))||[]}catch{}
-let tabs=[{h:['hippo://start'],i:0}],at=0;
-const now=()=>tabs[at].h[tabs[at].i];
-const chip=u=>`<button data-go="${esc(u)}">${esc(names[u]||u)}</button>`;
-const pages={
-'hippo://start':()=>`<svg class="float" width="92" height="92"><use href="#hippo"/></svg><div class="clock">${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div><p>Where to today?</p><div class="quick">${Object.keys(names).slice(1).map(chip).join('')}</div>`,
-'hippo://read':()=>`<article><h3>How hippos keep cool</h3><p>Hippos spend much of the day in water, often with only their eyes, ears and nostrils above the surface. Their skin also releases a reddish, oily fluid that helps shield it from the sun.</p></article>`,
-'hippo://bookmarks':()=>`<h3>Bookmarks</h3><div class="quick">${marks.map(chip).join('')||'Press ☆ on any page to save it here.'}</div>`,
-'hippo://settings':()=>`<h3>Settings</h3><div class="quick"><button data-set="cc">Custom cursor: ${root.classList.contains('cc')?'on':'off'}</button><button data-set="still">Liquid motion: ${root.classList.contains('still')?'off':'on'}</button></div>`};
-const web=t=>{const u=/^\S+\.\S+$/.test(t)?'https://'+t.replace(/^https?:\/\//,''):'https://search.brave.com/search?q='+encodeURIComponent(t);return `<h3>${esc(t)}</h3><p>This demo can’t load live sites.</p><a class="btn solid" href="${esc(u)}" target="_blank" rel="noopener">Open in your current browser</a>`};
-function render(fresh){
-const u=now(),c=tabs[at];
-$('#tabs').innerHTML='<span class="dots"><i></i><i></i><i></i></span>'+tabs.map((t,i)=>`<button data-tab="${i}" aria-selected="${i===at}" class="${t===fresh?'new':''}"><span>${esc(names[t.h[t.i]]||t.h[t.i])}</span>${tabs.length>1?`<b data-close="${i}">×</b>`:''}</button>`).join('')+'<button class="nb" id="add" aria-label="New tab">+</button>';
-$('#url').value=u==='hippo://start'?'':u;
-$('#back').disabled=!c.i;$('#fwd').disabled=c.i>=c.h.length-1;
-$('#star').textContent=marks.includes(u)?'★':'☆';
-$('#view').innerHTML=`<div class="page">${pages[u]?pages[u]():web(u)}</div>`;
-const l=$('#load');l.classList.remove('go');l.offsetWidth;l.classList.add('go')}
-const go=t=>{t=t.trim();if(!t)return;const c=tabs[at];c.h=c.h.slice(0,c.i+1).concat(t);c.i++;render()};
-const full=()=>{root.style.overflow=$('#win').classList.toggle('max')?'hidden':''};
-$('#win').onclick=e=>{const d=e.target.closest('[data-close],button');if(!d)return;const k=d.dataset,c=tabs[at],id=d.id;
-if(k.close){tabs.splice(+k.close,1);if(at>=+k.close&&at)at--}
-else if(k.tab)at=+k.tab;
-else if(k.go)return go(k.go);
-else if(k.set)root.classList.toggle(k.set);
-else if(id==='add'){const t={h:['hippo://start'],i:0};at=tabs.push(t)-1;return render(t)}
-else if(id==='back')c.i--;
-else if(id==='fwd')c.i++;
-else if(id==='full')return full();
-else if(id==='star'){const u=now();marks=marks.includes(u)?marks.filter(m=>m!==u):[...marks,u];try{localStorage.setItem('hippo-marks',JSON.stringify(marks))}catch{}}
-render()};
-$('#url').onkeydown=e=>{if(e.key==='Enter')go(e.target.value)};
-$('#launch').onclick=full;
-addEventListener('keydown',e=>{if(e.key==='Escape'&&$('.win.max'))full()});
+$('#launch').onclick=()=>$('#demo').requestFullscreen();
+$('#demo').onmouseenter=()=>root.classList.add('over');$('#demo').onmouseleave=()=>root.classList.remove('over');
 if(matchMedia('(pointer:fine)').matches)root.classList.add('cc');
 const R=$('#ring'),D=$('#dot');let x=-99,y=-99,rx=x,ry=y;
 addEventListener('pointermove',e=>{x=e.clientX;y=e.clientY;D.style.transform=`translate(${x}px,${y}px)`;
@@ -240,7 +201,6 @@ const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.targ
 $$('section h2,dl div,.band,.get .actions,details').forEach(el=>{el.classList.add('rv');io.observe(el)});
 let n=0;$('h1').innerHTML=['The browser with','a thick skin.'].map(l=>l.split(' ').map(w=>`<span style="animation-delay:${1.2+n++*.1}s,0s">${w}</span>`).join(' ')).join('<br>');
 addEventListener('scroll',()=>$('#prog').style.scale=`${scrollY/(document.body.scrollHeight-innerHeight)} 1`,{passive:true});
-render();
 // On GitHub Pages, download the newest .exe from this repository's releases
 $('[data-os]').onclick=async()=>{
   const st=$('#status'),none='The Windows installer isn’t available to download yet.';

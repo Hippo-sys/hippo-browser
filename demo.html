@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><title>Hippo Browser demo</title><body style="background:#101013">
+<script>
+function shim(){
+  if(window!==top){
+    // Preview inside the website: show the browser right away and never pull the page down to it
+    if(!localStorage.cfg)localStorage.cfg='{"motion":true,"ring":true}';
+    let used=false;addEventListener('pointerdown',()=>used=true,true);
+    const focus=HTMLElement.prototype.focus;HTMLElement.prototype.focus=function(){if(used)focus.call(this,{preventScroll:true})};
+  }
+  const make=document.createElement.bind(document);
+  let cb=()=>{},mx=0,my=0,n=0;
+  if(innerWidth<800)document.documentElement.style.zoom=innerWidth/900;
+  addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY},true);
+  const AC=window.AudioContext;
+  window.AudioContext=class extends AC{constructor(){super();const go=()=>this.resume();addEventListener('pointerdown',go,true);addEventListener('keydown',go,true)}};
+  // Stands in for the system menus of the desktop app
+  const menu=items=>new Promise(done=>{
+    const m=make('div');m.style.cssText='position:fixed;z-index:50;min-width:220px;padding:6px;border-radius:12px;background:#26262bfa;color:#eee;border:1px solid #fff2;box-shadow:0 16px 40px #000a;display:grid';
+    const close=i=>{m.remove();removeEventListener('pointerdown',out,true);done(i)},out=e=>m.contains(e.target)||close(-1);
+    items.forEach((label,i)=>{const b=make('button');b.textContent=label;b.style.cssText='text-align:left;padding:7px 14px;border-radius:7px';b.onmouseenter=()=>b.style.background='#fff2';b.onmouseleave=()=>b.style.background='';b.onclick=()=>close(i);m.append(b)});
+    document.body.append(m);m.style.left=Math.min(mx,innerWidth-240)+'px';m.style.top=Math.min(my,innerHeight-items.length*33-20)+'px';
+    addEventListener('pointerdown',out,true);
+  });
+  const download=name=>{const id='d'+n++;let got=0;const tick=()=>{got+=20;cb({dl:{id,name,file:name,got,total:100,state:got<100?'progressing':'completed'}});if(got<100)setTimeout(tick,400)};tick()};
+  window.hippo={win:()=>{},on:f=>cb=f,ask:async(c,a,b)=>c==='menu'?menu(a):c==='pick'?'OneDrive':c==='ext'?'Demo extension':c==='sync'?b:undefined};
+  // Stands in for real web pages
+  document.createElement=(tag,o)=>{
+    if(tag!=='webview')return make(tag,o);
+    const v=make('div'),h=[];let i=-1,zoom=0,muted=false;
+    const emit=(name,data)=>v.dispatchEvent(Object.assign(new Event(name),data));
+    const title=()=>{const u=new URL(h[i]),q=u.searchParams.get('q');return q?q+' - Brave Search':u.hostname.replace('www.','')};
+    const show=()=>setTimeout(()=>{emit('did-start-loading');setTimeout(()=>{
+      v.innerHTML='<div style="width:min(640px,88%);margin:34px auto"><h1 style="font-size:30px"></h1><p style="color:#666;margin:6px 0 18px">Sample page in the demo</p><div class="img" style="height:210px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#2b2b31,#8d8d96)"><svg width="120" height="120"><use href="#h"/></svg></div>'+'<div style="height:12px;border-radius:6px;background:#ddd;margin-top:16px"></div>'.repeat(4)+'</div>';
+      v.querySelector('h1').textContent=title();
+      emit('dom-ready');emit('did-navigate',{url:h[i]});emit('page-title-updated',{title:title()});emit('did-stop-loading')},600)},0);
+    v.style.cssText='background:#f7f7f9;color:#111;flex-direction:column;overflow:auto';
+    v.addEventListener('contextmenu',async e=>{e.preventDefault();const img=e.target.closest('.img');
+      const items=img?['Open image in new tab','Save image as…','Copy image','Copy image address','Inspect']:['Back','Forward','Reload','Save page as…','Print…','Inspect'];
+      const k=await menu(items);if(img&&k===1)download('hippo.png')});
+    Object.defineProperty(v,'src',{get:()=>h[i],set:u=>{h.splice(++i,h.length,u);show()}});
+    return Object.assign(v,{getURL:()=>h[i],getTitle:title,canGoBack:()=>i>0,canGoForward:()=>i<h.length-1,goBack:()=>{i--;show()},goForward:()=>{i++;show()},reload:show,insertCSS(){},executeJavaScript(){},openDevTools(){},stopFindInPage(){},findInPage:()=>emit('found-in-page',{result:{activeMatchOrdinal:1,matches:3}}),setZoomLevel:z=>{zoom=z;v.style.zoom=1+z*.2},getZoomLevel:()=>zoom,setAudioMuted:m=>muted=m,isAudioMuted:()=>muted});
+  };
+}
+
+// Loads the real app, so this preview always matches the latest app.html
+fetch('app.html').then(r=>r.text()).then(t=>{document.open();document.write(t.replace('<script>',()=>'<script>('+shim+')();'));document.close()});
+</script>
