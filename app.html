@@ -190,7 +190,7 @@ function load(v){
   if(!v.trim())return;const t=cur,url=toURL(v.trim());t.url=url;
   if(t.wv){t.wv.src=url;return}
   const w=t.wv=document.createElement('webview');w.className='view on';
-  w.setAttribute('allowpopups','');w.setAttribute('partition',t.priv?'private':'persist:web');w.src=url;
+  w.setAttribute('allowpopups','');w.setAttribute('partition',t.priv?'private':'persist:web');if(cfg.block!==false)w.setAttribute('preload',new URL('youtube.js',location.href).href);w.src=url;
   const on=(n,f)=>w.addEventListener(n,f),nav=e=>{if(e.isMainFrame===false)return;t.url=e.url;if(!t.priv)log(e.url);keep();sync()};
   on('page-title-updated',e=>{t.el.querySelector('span').textContent=e.title;if(!t.priv)retitle(t.url,e.title)});
   on('found-in-page',e=>$('#fc').textContent=`${e.result.activeMatchOrdinal}/${e.result.matches}`);on('did-navigate',nav);on('did-navigate-in-page',nav);

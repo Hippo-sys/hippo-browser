@@ -76,6 +76,7 @@ app.whenReady().then(()=>{
   const key=(label,accelerator,act)=>({label,accelerator,click:(_,w)=>w&&w.webContents.send('cmd',{act})});
   Menu.setApplicationMenu(Menu.buildFromTemplate([...(process.platform==='darwin'?[{role:'appMenu'}]:[]),{role:'editMenu'},{label:'Tabs',submenu:[key('New tab','CmdOrCtrl+T','new'),key('Close tab','CmdOrCtrl+W','close'),key('Address bar','CmdOrCtrl+L','focus'),key('Reload','CmdOrCtrl+R','reload'),key('History','CmdOrCtrl+H','history'),key('Downloads','CmdOrCtrl+J','downloads'),key('New private tab','CmdOrCtrl+Shift+N','private'),key('Reopen closed tab','CmdOrCtrl+Shift+T','reopen'),key('Find on page','CmdOrCtrl+F','find'),key('Zoom in','CmdOrCtrl+=','zin'),key('Zoom out','CmdOrCtrl+-','zout'),key('Actual size','CmdOrCtrl+0','z0'),key('Inspect','F12','inspect'),{role:'togglefullscreen'}]}]));
   open();
+  try{const c=path.join(app.getPath('userData'),'adblock.bin');if(Date.now()-fs.statSync(c).mtimeMs>3*864e5)fs.rmSync(c)}catch{}
   ElectronBlocker.fromPrebuiltAdsAndTracking(fetch,{path:path.join(app.getPath('userData'),'adblock.bin'),read:fs.promises.readFile,write:fs.promises.writeFile})
     .then(b=>{b.config.loadCosmeticFilters=false;blocker=b;sessions.forEach(shield)}).catch(console.error);
   if(app.isPackaged){autoUpdater.on('update-downloaded',()=>BrowserWindow.getAllWindows().forEach(w=>w.webContents.send('cmd',{update:true})));autoUpdater.checkForUpdates().catch(()=>{})}
