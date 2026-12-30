@@ -1,7 +1,7 @@
 {
   "name": "hippo-browser",
   "productName": "Hippo Browser",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Hippo Browser",
   "author": "Curinoso George",
   "main": "main.js",
@@ -19,7 +19,8 @@
       "main.js",
       "preload.js",
       "app.html",
-      "youtube.js"
+      "youtube.js",
+      "keys.js"
     ],
     "win": {
       "target": "nsis"

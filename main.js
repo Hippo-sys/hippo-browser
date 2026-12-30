@@ -1,7 +1,7 @@
 const {app,BrowserWindow,ipcMain,Menu,session,dialog,shell,clipboard}=require('electron');
 const {autoUpdater}=require('electron-updater');
 const {ElectronBlocker}=require('@ghostery/adblocker-electron');
-const fs=require('fs'),path=require('path');
+const fs=require('fs'),path=require('path'),zlib=require('zlib');
 const web=()=>session.fromPartition('persist:web');
 const sessions=new Set(),shielded=new Set();
 let blocker,block=true,n=0;
@@ -72,6 +72,55 @@ ipcMain.handle('sync',(_,dir,d)=>{
   else if(r&&r.t>d.t)return r;
   fs.writeFileSync(f,JSON.stringify({t:d.t,marks:d.marks}));return d;
 });
+// Extensions: downloaded from the Chrome Web Store into userData, or loaded from a folder
+const extRoot=()=>path.join(app.getPath('userData'),'extensions');
+const exts=()=>web().extensions||web();
+const pageOf=m=>m.options_page||m.options_ui?.page||m.action?.default_popup||m.browser_action?.default_popup;
+function unzip(z){
+  let end=z.length-22;while(end>=0&&z.readUInt32LE(end)!==0x06054b50)end--;
+  const files=new Map();let p=z.readUInt32LE(end+16);
+  for(let i=z.readUInt16LE(end+10);i>0;i--){
+    const method=z.readUInt16LE(p+10),size=z.readUInt32LE(p+20),n=z.readUInt16LE(p+28),local=z.readUInt32LE(p+42),name=z.toString('utf8',p+46,p+46+n);
+    const start=local+30+z.readUInt16LE(local+26)+z.readUInt16LE(local+28),data=z.subarray(start,start+size);
+    if(!name.endsWith('/'))files.set(name,method===8?zlib.inflateRawSync(data):data);
+    p+=46+n+z.readUInt16LE(p+30)+z.readUInt16LE(p+32);
+  }
+  return files;
+}
+async function installFromStore(id){
+  if(!/^[a-p]{32}$/.test(id))throw new Error('Not an extension');
+  const res=await fetch(`https://clients2.google.com/service/update2/crx?response=redirect&prodversion=${process.versions.chrome}&acceptformat=crx3&x=id%3D${id}%26uc`);
+  const crx=Buffer.from(await res.arrayBuffer());
+  if(!res.ok||crx.toString('latin1',0,4)!=='Cr24')throw new Error('Download failed');
+  const files=unzip(crx.subarray(12+crx.readUInt32LE(8)));
+  const text=f=>files.get(f)?.toString('utf8').replace(/^\uFEFF/,'');
+  const m=JSON.parse(text('manifest.json'));
+  let name=m.name;const msg=/^__MSG_(.+)__$/.exec(name)?.[1];
+  if(msg){const all=JSON.parse(text(`_locales/${m.default_locale||'en'}/messages.json`)||'{}');name=Object.entries(all).find(([k])=>k.toLowerCase()===msg.toLowerCase())?.[1].message||name}
+  const asks=[...new Set([...(m.permissions||[]),...(m.host_permissions||[]),...(m.content_scripts||[]).flatMap(c=>c.matches||[])])].filter(p=>typeof p==='string');
+  const everywhere=asks.some(p=>p==='<all_urls>'||/^(\*|https?):\/\/\*\//.test(p));
+  const {response}=await dialog.showMessageBox({type:'question',buttons:['Cancel','Add extension'],cancelId:0,defaultId:0,message:`Add “${name}” to Hippo?`,
+    detail:(everywhere?'It can read and change what you see on all websites.\n\n':'')+(asks.length?'Permissions: '+asks.slice(0,12).join(', '):'It asks for no special permissions.')});
+  if(response!==1)return null;
+  const dir=path.join(extRoot(),id);
+  exts().getAllExtensions().filter(x=>x.path===dir).forEach(x=>exts().removeExtension(x.id));
+  fs.rmSync(dir,{recursive:true,force:true});
+  for(const [file,data] of files){
+    const to=path.join(dir,file);
+    if(file.startsWith('_metadata/')||!to.startsWith(dir+path.sep))continue;
+    fs.mkdirSync(path.dirname(to),{recursive:true});fs.writeFileSync(to,data);
+  }
+  try{await exts().loadExtension(dir)}catch(e){fs.rmSync(dir,{recursive:true,force:true});throw e}
+  return name;
+}
+function loadInstalled(){
+  if(fs.existsSync(extRoot()))for(const id of fs.readdirSync(extRoot()))exts().loadExtension(path.join(extRoot(),id)).catch(console.error);
+}
+ipcMain.handle('version',()=>app.getVersion());
+ipcMain.handle('exts',()=>exts().getAllExtensions().map(x=>({id:x.id,name:x.name,version:x.version,path:x.path,page:pageOf(x.manifest)})));
+ipcMain.handle('extremove',(_,id)=>{const x=exts().getExtension(id);if(!x)return;exts().removeExtension(id);if(x.path.startsWith(extRoot()+path.sep))fs.rmSync(x.path,{recursive:true,force:true})});
+ipcMain.handle('extopen',(_,id)=>{const x=exts().getExtension(id),p=x&&pageOf(x.manifest);if(p)new BrowserWindow({width:460,height:640,autoHideMenuBar:true,webPreferences:{partition:'persist:web'}}).loadURL(x.url+p.replace(/^\//,''))});
+ipcMain.handle('extstore',(_,id)=>installFromStore(id));
 app.whenReady().then(()=>{
   const key=(label,accelerator,act)=>({label,accelerator,click:(_,w)=>w&&w.webContents.send('cmd',{act})});
   Menu.setApplicationMenu(Menu.buildFromTemplate([...(process.platform==='darwin'?[{role:'appMenu'}]:[]),{role:'editMenu'},{label:'Tabs',submenu:[key('New tab','CmdOrCtrl+T','new'),key('Close tab','CmdOrCtrl+W','close'),key('Address bar','CmdOrCtrl+L','focus'),key('Reload','CmdOrCtrl+R','reload'),key('History','CmdOrCtrl+H','history'),key('Downloads','CmdOrCtrl+J','downloads'),key('New private tab','CmdOrCtrl+Shift+N','private'),key('Reopen closed tab','CmdOrCtrl+Shift+T','reopen'),key('Find on page','CmdOrCtrl+F','find'),key('Zoom in','CmdOrCtrl+=','zin'),key('Zoom out','CmdOrCtrl+-','zout'),key('Actual size','CmdOrCtrl+0','z0'),key('Inspect','F12','inspect'),{role:'togglefullscreen'}]}]));
@@ -80,5 +129,6 @@ app.whenReady().then(()=>{
   ElectronBlocker.fromPrebuiltAdsAndTracking(fetch,{path:path.join(app.getPath('userData'),'adblock.bin'),read:fs.promises.readFile,write:fs.promises.writeFile})
     .then(b=>{b.config.loadCosmeticFilters=false;blocker=b;sessions.forEach(shield)}).catch(console.error);
   if(app.isPackaged){autoUpdater.on('update-downloaded',()=>BrowserWindow.getAllWindows().forEach(w=>w.webContents.send('cmd',{update:true})));autoUpdater.checkForUpdates().catch(()=>{})}
+  try{loadInstalled()}catch(e){console.error(e)}
 });
 app.on('window-all-closed',()=>app.quit());

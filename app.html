@@ -66,6 +66,9 @@ main{position:relative;margin:0 10px 10px 0;min-width:0}
 .float{animation:float 4s ease-in-out infinite}@keyframes float{50%{translate:0 -12px;rotate:4deg}}
 #finder{position:fixed;right:26px;top:64px;z-index:4;display:flex;gap:10px;align-items:center;padding:9px 16px;border-radius:99px;background:#18181ce8;animation:in .3s}
 #list>.vol{display:flex;gap:16px;align-items:center}.vol input{flex:1;accent-color:#fff}
+#addx{flex:none;background:#fff;color:#000;border-radius:99px;padding:4px 14px;font-weight:600;white-space:nowrap}
+#list>.note{white-space:normal;background:none;color:var(--muted);line-height:1.5}
+#list>.ver{background:none;text-align:center;color:var(--muted)}
 </style>
 <svg width="0" height="0" style="position:absolute"><symbol id="h" viewBox="0 0 32 32"><g fill="#ededef" stroke="none"><circle cx="8" cy="7" r="3.5"/><circle cx="24" cy="7" r="3.5"/><rect x="7" y="6" width="18" height="18" rx="8"/><ellipse cx="16" cy="22" rx="13" ry="8"/></g><g fill="#000" stroke="none"><circle cx="12" cy="12" r="1.6"/><circle cx="20" cy="12" r="1.6"/><ellipse cx="11" cy="21" rx="1.6" ry="2.2"/><ellipse cx="21" cy="21" rx="1.6" ry="2.2"/></g></symbol></svg>
 <div class="blobs"><i></i><i></i></div>
@@ -77,7 +80,7 @@ main{position:relative;margin:0 10px 10px 0;min-width:0}
 </aside>
 <header>
 <button class="ib" id="back" data-i="back"></button><button class="ib" id="fwd" data-i="fwd"></button><button class="ib" id="re" data-i="reload"></button>
-<div class="omni"><svg class="i"><use href="#i-search"/></svg><input id="q"><span id="chip">Private</span><button class="ib" id="star" data-i="star" title="Bookmark"></button></div>
+<div class="omni"><svg class="i"><use href="#i-search"/></svg><input id="q"><button id="addx" hidden>Add to Hippo</button><span id="chip">Private</span><button class="ib" id="star" data-i="star" title="Bookmark"></button></div>
 <button class="ib" data-w="min" data-i="min"></button><button class="ib" data-w="max" data-i="max"></button><button class="ib" data-w="close" data-i="x"></button>
 </header>
 <main><div id="load"></div><div id="views"><section id="home" class="view"><div id="clock"></div><p id="hi"></p><label class="big glass"><svg class="i"><use href="#i-search"/></svg><input id="s" placeholder="Search with Brave"></label><div id="marks"></div></section></div></main>
@@ -87,6 +90,7 @@ main{position:relative;margin:0 10px 10px 0;min-width:0}
 <div id="dive"></div>
 <div id="finder" class="glass" hidden><input id="ft" placeholder="Find on page"><span id="fc"></span></div>
 <div id="splash"><svg width="150" height="150"><use href="#h"/></svg></div>
+<script src="keys.js"></script>
 <script>
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const ICONS={back:'M15 5l-7 7 7 7',fwd:'M9 5l7 7-7 7',reload:'M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5',plus:'M12 5v14M5 12h14',mask:'M3 8c5-3 13-3 18 0 0 6-3 9-6 9l-3-3-3 3c-3 0-6-3-6-9zM8 10.5h1M15 10.5h1',star:'M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.7l6.2-.9z',search:'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',hist:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2',down:'M12 4v11M7 10l5 5 5-5M5 20h14',gear:'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',x:'M7 7l10 10M17 7L7 17',min:'M6 12h12',max:'M6 6h12v12H6z'};
@@ -113,19 +117,14 @@ function fx(mute,ring){
     return buf};
   const play=(id,build,vol,rate=1,at=0)=>{if(window.__mute)return;ac??=new AudioContext();const src=ac.createBufferSource(),g=ac.createGain();src.buffer=C[id]??=build();src.playbackRate.value=rate;g.gain.value=vol*(window.__vol??.8)*1.25;src.connect(g).connect(ac.destination);src.start(ac.currentTime+at)};
   const wood=(f,vol,at=0)=>play('w'+f,()=>make(.25,[[f,.3,.055],[f*3.98,.035,.012]],[.3,.002,.3]),vol,1,at);
-  const keys={
-    k1:big=>make(.12,[[big?102:138+R()*24,.66,.022],[295+R()*40,.26,.011],[720+R()*90,.06,.006]],[.9,.005,.11],.007),
-    creamy:big=>make(.1,[[big?120:185+R()*45,.48,.016],[400+R()*80,.22,.009],[1050+R()*300,.05,.005]],[1.1,.0045,.19]),
-    clicky:big=>make(.08,[[big?180:260+R()*40,.24,.012],[2300+R()*200,.13,.006],[4100,.05,.003]],[1.2,.0025,.55],.012)};
-  // A sound file the person picked: skip its leading silence and play one short hit
-  let own,ownFrom,skip=0;
-  const playOwn=async()=>{if(window.__mute)return;ac??=new AudioContext();
-    if(ownFrom!==window.__own){ownFrom=window.__own;own=await ac.decodeAudioData(Uint8Array.from(atob(ownFrom.split(',')[1]),ch=>ch.charCodeAt(0)).buffer);const d=own.getChannelData(0);let i=0;while(i<d.length-1&&Math.abs(d[i])<.03)i++;skip=i/own.sampleRate}
-    if(!own)return;const src=ac.createBufferSource(),g=ac.createGain();src.buffer=own;g.gain.value=window.__vol??.8;src.connect(g).connect(ac.destination);src.start(0,skip,.3)};
+  // Key sounds are real presses from a recording (keys.js); the first clip is for Space and Enter
+  let clips;
+  const key=async k=>{if(window.__mute||!window.__samples?.length)return;ac??=new AudioContext();
+    clips??=Promise.all(window.__samples.map(u=>ac.decodeAudioData(Uint8Array.from(atob(u.split(',')[1]),ch=>ch.charCodeAt(0)).buffer)));
+    const list=await clips,big=k===' '||k==='Enter'||k==='Backspace',src=ac.createBufferSource(),g=ac.createGain();
+    src.buffer=big?list[0]:list[1+(R()*(list.length-1)|0)];src.playbackRate.value=.98+R()*.04;g.gain.value=(window.__vol??.8)*1.1;src.connect(g).connect(ac.destination);src.start()};
   const S=window.__snd={
-    type:k=>{const pr=window.__keys||'k1';if(pr==='own'&&window.__own)return playOwn();
-      const big=k===' '||k==='Enter'||k==='Backspace',build=keys[pr]||keys.k1;play(pr+(big?'big':R()*6|0),()=>build(big),.9,.96+R()*.08)},
-    up:()=>{const pr=window.__keys||'k1';if(pr!=='own')play('up'+pr,()=>make(.04,[[pr==='clicky'?1600:430,.08,.007],[1100,.03,.004]],[.5,.0025,.2]),.4,.95+R()*.1)},
+    type:key,
     click:()=>play('c',()=>make(.04,[[780,.16,.006],[2200,.04,.003]],[.7,.002,.3]),.5),
     hover:()=>play('h',()=>make(.02,[[2400,.05,.003]],[.5,.0012,.45]),.14),
     on:()=>{wood(523,.6);wood(784,.6,.065)},
@@ -142,7 +141,6 @@ function fx(mute,ring){
   const hit=e=>e.target.closest?.('a,button,input,label,.tab');
   addEventListener('mouseover',e=>{const h=hit(e);if(h&&h!==last)S.hover();last=h},true);
   addEventListener('keydown',e=>{if(!e.repeat)S.type(e.key)},true);
-  addEventListener('keyup',()=>S.up(),true);
   // The ring animates only while it is catching up, so idle pages cost nothing
   const move=()=>{a+=(x-a)*.22;b+=(y-b)*.22;r.style.translate=`${a}px ${b}px`;raf=Math.abs(x-a)+Math.abs(y-b)>.5?requestAnimationFrame(move):0};
   addEventListener('mousemove',e=>{x=e.clientX;y=e.clientY;raf||=requestAnimationFrame(move);r.style.opacity=window.__off?0:1;r.style.scale=hit(e)?1.6:1;
@@ -153,7 +151,7 @@ function fx(mute,ring){
 const get=k=>JSON.parse(localStorage[k]||'[]'),put=(k,v)=>localStorage[k]=JSON.stringify(v),save=()=>put('cfg',cfg);
 const el=(tag,text,fn)=>{const x=document.createElement(tag);x.textContent=text;x.onclick=fn;return x};
 let cfg=JSON.parse(localStorage.cfg||'null'),marks=get('marks'),tabs=[],cur,view='',dls=JSON.parse(localStorage.dls||'{}'),step=0,draft;
-const closed=[],keep=()=>put('session',tabs.filter(x=>!x.priv&&x.url).map(x=>x.url));
+let ver='';const closed=[],keep=()=>put('session',tabs.filter(x=>!x.priv&&x.url).map(x=>x.url));
 const log=u=>{if(!/^https?:/.test(u))return;const h=get('hist');if(h[0]?.u!==u)put('hist',[{u,t:u},...h].slice(0,500))};
 const retitle=(u,t)=>{const h=get('hist');if(h[0]?.u===u){h[0].t=t;put('hist',h)}};
 function greet(){const d=new Date(),h=d.getHours();$('#clock').textContent=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});$('#hi').textContent=cur?.priv?'You’re browsing privately':h<12?'Good morning':h<18?'Good afternoon':'Good evening'}
@@ -205,11 +203,12 @@ function sync(){
   $('#q').placeholder=cur.priv?'Search privately with Brave':'Search with Brave or enter an address';
   $('#back').disabled=!w?.canGoBack();$('#fwd').disabled=!w?.canGoForward();
   $('#star').classList.toggle('lit',marks.some(m=>m.url===url));
+  const store=url.match(/^https:\/\/chromewebstore\.google\.com\/detail\/(?:[^/?#]+\/)?([a-p]{32})/);$('#addx').hidden=!store;$('#addx').dataset.id=store?store[1]:'';
 }
 function tiles(){$('#marks').replaceChildren(...marks.map((m,i)=>{const b=el('button','',()=>load(m.url));b.innerHTML='<b></b><span></span>';b.children[0].textContent=(m.title||'?')[0].toUpperCase();b.children[1].textContent=m.title;b.style.animationDelay=i*.05+'s';return b}))}
-const flags=()=>`window.__mute=${!!cfg.mute};window.__off=${!cfg.ring};window.__vol=${cfg.vol??.8};window.__keys='${cfg.keys||'k1'}';window.__own=${cfg.keys==='own'?JSON.stringify(localStorage.own||''):"''"}`;
+const flags=()=>`window.__mute=${!!cfg.mute};window.__off=${!cfg.ring};window.__vol=${cfg.vol??.8};window.__samples=${JSON.stringify(window.KEY_SAMPLES||[])}`;
 function apply(){
-  Object.assign(window,{__mute:!!cfg.mute,__off:!cfg.ring,__vol:cfg.vol??.8,__keys:cfg.keys||'k1',__own:cfg.keys==='own'?localStorage.own:''});
+  Object.assign(window,{__mute:!!cfg.mute,__off:!cfg.ring,__vol:cfg.vol??.8,__samples:window.KEY_SAMPLES});
   document.body.style.cursor=cfg.ring?CUR:'';document.body.classList.toggle('still',!cfg.motion);
   tabs.forEach(t=>t.ready&&t.wv.executeJavaScript(flags()));
 }
@@ -224,10 +223,7 @@ const gone=new Set();
 const drop=d=>{__snd.close();d.animate([{},{opacity:0,translate:'60px 0'}],200).onfinish=()=>d.remove()};
 const row=(text,go,del)=>{const d=el('div',''),x=el('button','',()=>{del();drop(d)});d.className='r';x.className='ib';x.title='Remove';x.innerHTML=icon('x');d.append(el('button',text,go),x);return d};
 const sure=(label,done,fn)=>el('button',label,async e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Select again to confirm';return}delete b.dataset.sure;await fn();__snd.star();b.textContent=done});
-const NAMES={k1:'K1 Pro thock',creamy:'Creamy',clicky:'Clicky',own:'My own sound'};
-function volume(){const l=el('label','Volume'),r=document.createElement('input');l.className='vol';r.type='range';r.value=(cfg.vol??.8)*100;r.oninput=()=>{cfg.vol=r.value/100;apply();save()};r.onchange=()=>__snd.star();l.append(r);return l}
-function keyboard(){const b=el('button',`Keyboard sound: ${NAMES[cfg.keys||'k1']}`,()=>{const all=Object.keys(NAMES).filter(n=>n!=='own'||localStorage.own);cfg.keys=all[(all.indexOf(cfg.keys||'k1')+1)%all.length];apply();save();b.textContent=`Keyboard sound: ${NAMES[cfg.keys]}`;__snd.type('a')});return b}
-function ownSound(){return el('button','Use your own key sound (a short clip of one press)',()=>{const f=document.createElement('input');f.type='file';f.accept='audio/*';f.onchange=()=>{const file=f.files[0];if(!file)return;if(file.size>500000)return alert('Choose a file under 500 KB.');const r=new FileReader();r.onload=()=>{localStorage.own=r.result;cfg.keys='own';apply();save();lib('settings');__snd.type('a')};r.readAsDataURL(file)};f.click()})}
+function volume(){const l=el('label','Volume'),r=document.createElement('input');l.className='vol';r.type='range';r.value=(cfg.vol??.8)*100;r.oninput=()=>{cfg.vol=r.value/100;apply();save()};r.onchange=()=>__snd.type('a');l.append(r);return l}
 function lib(v){
   view=v;$('#lib').hidden=!v;if(!v)return;
   $('#libt').textContent=v[0].toUpperCase()+v.slice(1);
@@ -241,17 +237,23 @@ function lib(v){
   }else if(v==='downloads'){
     const items=Object.values(dls).reverse().map(x=>row(`${x.name} — ${x.state==='completed'?'Show in folder':x.state==='progressing'?Math.round(100*x.got/(x.total||1))+'%':x.state}`,()=>x.file&&hippo.ask('show',x.file),()=>{gone.add(x.id);delete dls[x.id];const all=JSON.parse(localStorage.dls||'{}');delete all[x.id];put('dls',all)}));
     rows=items.length?[sure('Clear downloads list (files stay on your computer)','List cleared',()=>{Object.keys(dls).forEach(k=>gone.add(k));dls={};localStorage.removeItem('dls');lib(v)}),...items]:[];
+  }else if(v==='extensions'){
+    rows=[Object.assign(el('p','Open an extension’s page in the Chrome Web Store, then select “Add to Hippo” in the address bar.'),{className:'note'}),
+      el('button','Open the Chrome Web Store',()=>{lib('');newTab('https://chromewebstore.google.com/category/extensions')}),
+      el('button','Add from a folder',async e=>{const b=e.target,f=await hippo.ask('pick');if(!f)return;try{await hippo.ask('ext',f);cfg.exts=[...new Set([...(cfg.exts||[]),f])];save();__snd.on();lib(v)}catch{b.textContent='That folder isn’t a supported extension';__snd.off()}})];
+    hippo.ask('exts').then(list=>{if(view!=='extensions')return;$('#list').append(...(list||[]).map(x=>row(`${x.name} ${x.version}${x.page?' — settings':''}`,()=>x.page&&hippo.ask('extopen',x.id),()=>{hippo.ask('extremove',x.id);cfg.exts=(cfg.exts||[]).filter(p=>p!==x.path);save()})))});
   }else rows=[
     sw('Sounds',!cfg.mute,on=>cfg.mute=!on),
-    volume(),keyboard(),ownSound(),
+    volume(),
     sw('Reopen my tabs on startup',cfg.restore,on=>cfg.restore=on),
     sw('Ad and tracker blocking',cfg.block!==false,on=>{cfg.block=on;hippo.ask('shields',on)}),
     sw('Liquid motion',cfg.motion,on=>cfg.motion=on),
     sw('Glass cursor',cfg.ring,on=>cfg.ring=on),
     el('button',cfg.sync?`Bookmarks sync folder: ${cfg.sync}`:'Sync bookmarks through a cloud folder',async()=>{const f=await hippo.ask('pick');if(f){cfg.sync=f;save();await cloud(true);lib(v)}}),
-    el('button','Add an unpacked extension',async e=>{const b=e.target,f=await hippo.ask('pick');if(!f)return;try{b.textContent='Added '+await hippo.ask('ext',f);cfg.exts=[...new Set([...(cfg.exts||[]),f])];save();__snd.on()}catch{b.textContent='That folder isn’t a supported extension';__snd.off()}}),
+    el('button','Extensions',()=>lib('extensions')),
     sure('Clear cache and cookies','Cache and cookies cleared',()=>hippo.ask('clear')),
-    sure('Clear all history','History cleared',()=>localStorage.removeItem('hist'))
+    sure('Clear all history','History cleared',()=>localStorage.removeItem('hist')),
+    Object.assign(el('p',ver?`Hippo Browser ${ver}`:'Hippo Browser'),{className:'ver'})
   ];
   $('#list').replaceChildren(...(rows.length?rows:[el('p','Nothing here yet.')]));
 }
@@ -270,6 +272,9 @@ $('#card').onclick=e=>{const d=e.target.dataset;
     if(step<2){step++;__snd.open();paint();return}
     Object.assign(cfg,{motion:draft.motion,ring:draft.ring,mute:!draft.sound});save();apply();__snd.rise();
     $('#setup').animate([{},{opacity:0,scale:1.25,filter:'blur(18px)'}],450).onfinish=()=>$('#setup').hidden=true}};
+$('#addx').onclick=async()=>{const b=$('#addx');b.textContent='Adding…';
+  try{const name=await hippo.ask('extstore',b.dataset.id);if(name){__snd.star();b.textContent='Added'}else b.textContent='Add to Hippo'}catch{__snd.off();b.textContent='Couldn’t add'}
+  setTimeout(()=>b.textContent='Add to Hippo',3000)};
 const reload=()=>{$('#re').animate([{rotate:'0deg'},{rotate:'360deg'}],500);if(cur.ready)cur.wv.reload()};
 $('#new').onclick=()=>newTab();
 $('#priv').onclick=()=>newTab(null,true);
@@ -298,6 +303,7 @@ const first=!cfg;cfg={motion:true,ring:true,...cfg};
 fx(!!cfg.mute,cfg.ring);apply();tiles();const saved=cfg.restore?get('session'):[];saved.length?saved.forEach(u=>newTab(u)):newTab();setInterval(greet,1000);
 if(first){draft={motion:true,ring:true,sound:true};paint();$('#setup').hidden=false}
 if(cfg.block===false)hippo.ask('shields',false);
+hippo.ask('version').then(v=>ver=v||'');localStorage.removeItem('own');
 cfg.exts?.forEach(f=>hippo.ask('ext',f).catch(()=>{}));
 cloud();
 addEventListener('focus',()=>cloud());
