@@ -1,7 +1,7 @@
 {
   "name": "hippo-browser",
   "productName": "Hippo Browser",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Hippo Browser",
   "author": "Curinoso George",
   "main": "main.js",

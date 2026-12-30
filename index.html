@@ -84,18 +84,17 @@ details{border-radius:20px;padding:22px 26px;margin-bottom:12px}
 h1 span{display:inline-block;padding-bottom:.08em;background:linear-gradient(100deg,#fff 30%,#77777f 45%,#fff 60%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rise 1s both,sheen 6s linear infinite}
 @keyframes rise{from{opacity:0;translate:0 70px;filter:blur(16px)}}
 @keyframes sheen{to{background-position:-250% 0}}
-#splash{position:fixed;inset:0;z-index:50;background:#000;display:grid;place-items:center;pointer-events:none;animation:gone .6s 1.2s forwards}
-#splash::before{content:"";position:absolute;width:170px;height:170px;border:1px solid #fff;border-radius:50%;animation:ripple 1.2s .2s both}
+#splash{position:fixed;inset:0;z-index:50;background:#000;display:grid;place-content:center;place-items:center;gap:30px;cursor:pointer;transition:opacity .7s,visibility .7s}
+#splash.gone{opacity:0;visibility:hidden}
+#enter{font:600 1.05rem "Bricolage Grotesque",system-ui,sans-serif;color:#000;background:#ededef;border:0;border-radius:99px;padding:13px 28px;cursor:pointer;animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px #ffffff14}}
+body:not(.entered) h1 span{animation-play-state:paused}
+#mute{background:none;border:0;color:var(--stone);font:inherit;cursor:pointer}#mute:hover{color:#fff}
+#splash::before{content:"";position:absolute;pointer-events:none;left:calc(50% - 85px);top:calc(50% - 125px);width:170px;height:170px;border:1px solid #fff;border-radius:50%;animation:ripple 1.2s .2s both}
 #splash svg{animation:surface 1s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes gone{to{opacity:0;visibility:hidden}}@keyframes surface{from{opacity:0;translate:0 90px;scale:.5}}@keyframes ripple{from{scale:.2}to{scale:4;opacity:0}}
 .rv{opacity:0;translate:0 50px;filter:blur(10px);transition:opacity .8s,translate .8s,filter .8s,transform .2s}.rv.in{opacity:1;translate:none;filter:none}
 #prog{position:fixed;left:0;top:env(safe-area-inset-top,0px);width:100%;height:3px;background:#fff;z-index:11;transform-origin:left;scale:0 1}
-html.cc,html.cc *{cursor:none!important}
-#dot,#ring{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;z-index:100;display:none;translate:-50% -50%}
-.cc #dot,.cc #ring{display:block}
-#dot{width:7px;height:7px;background:#fff;mix-blend-mode:difference}
-#ring{width:38px;height:38px;border:1px solid #fff9;background:#ffffff0d;box-shadow:inset 0 1px 4px #fff8;backdrop-filter:blur(2px) saturate(160%);transition:width .25s,height .25s,border-radius .25s}
-#ring.on{width:64px;height:64px}#ring.down{width:24px;height:24px}#ring.text{width:5px;height:28px;border-radius:3px}
 .tabs{background:#ffffff14}
 .tabs button{display:flex;gap:10px;align-items:center}
 .tabs button span:not(.dots){max-width:130px;overflow:hidden;text-overflow:ellipsis}
@@ -118,7 +117,6 @@ html.cc,html.cc *{cursor:none!important}
 .max .view{flex:1;overflow:auto}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#splash{display:none}}
 .demo{display:block;width:100%;height:min(660px,82vh);border:1px solid #ffffff29;border-radius:18px;background:#101013;box-shadow:0 40px 120px #000c}
-.over #ring,.over #dot{display:none!important}
 </style>
 </head>
 <body>
@@ -131,13 +129,14 @@ html.cc,html.cc *{cursor:none!important}
 <a href="#features">Features</a>
 <a href="#privacy">Privacy</a>
 <a href="#questions">Questions</a>
+<button id="mute">Sound on</button>
 <a class="btn solid" href="#download">Download</a>
 </nav>
 </header>
 <main class="wrap" id="top">
 <h1>The browser with<br>a thick skin.</h1>
 <div class="lead">
-<p>A black and gray browser for Windows, with liquid glass panels, a glass cursor and tabs that spring into place.</p>
+<p>A black and gray browser for Windows, with liquid glass panels and tabs that spring into place.</p>
 <div class="actions"><a class="btn solid" href="#download">Download Hippo</a><button class="btn" id="launch">Open the browser</button></div>
 </div>
 
@@ -182,24 +181,32 @@ html.cc,html.cc *{cursor:none!important}
 </section>
 </main>
 <footer><div class="wrap">© 2026 Hippo Browser</div></footer>
+<script src="sfx.js"></script>
 <script>
 const $=q=>document.querySelector(q),$$=q=>document.querySelectorAll(q),root=document.documentElement;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-document.body.insertAdjacentHTML('afterbegin','<div id="splash"><svg width="130" height="130"><use href="#hippo"/></svg></div><div class="blobs"><i></i><i></i><i></i></div><div id="prog"></div><div id="ring"></div><div id="dot"></div>');
+document.body.insertAdjacentHTML('afterbegin','<div id="splash"><svg width="130" height="130"><use href="#hippo"/></svg><button id="enter">Click to dive in</button></div><div class="blobs"><i></i><i></i><i></i></div><div id="prog"></div>');
 $('#launch').onclick=()=>$('#demo').requestFullscreen();
-$('#demo').onmouseenter=()=>root.classList.add('over');$('#demo').onmouseleave=()=>root.classList.remove('over');
-if(matchMedia('(pointer:fine)').matches)root.classList.add('cc');
-const R=$('#ring'),D=$('#dot');let x=-99,y=-99,rx=x,ry=y;
-addEventListener('pointermove',e=>{x=e.clientX;y=e.clientY;D.style.transform=`translate(${x}px,${y}px)`;
-const t=e.target;R.classList.toggle('on',!!t.closest('a,button,summary,dl div'));R.classList.toggle('text',!!t.closest('input'));
-const g=t.closest('nav,.win,.band,dl div,details');if(g){const b=g.getBoundingClientRect();g.style.setProperty('--mx',x-b.left+'px');g.style.setProperty('--my',y-b.top+'px')}});
-addEventListener('pointerdown',()=>R.classList.add('down'));addEventListener('pointerup',()=>R.classList.remove('down'));
-(function f(){const k=calm?1:.18;rx+=(x-rx)*k;ry+=(y-ry)*k;R.style.transform=`translate(${rx}px,${ry}px)`;requestAnimationFrame(f)})();
+addEventListener('pointermove',e=>{const g=e.target.closest?.('nav,.band,dl div,details');if(g){const b=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-b.left+'px');g.style.setProperty('--my',e.clientY-b.top+'px')}});
+// Sounds (sfx.js). Browsers only allow audio after the visitor clicks or presses a key.
+const Audio_=window.AudioContext||window.webkitAudioContext,buffers={};let ac,unlocked=false,muted=localStorage.getItem('mute')==='1';
+const decoder=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,1,44100);
+for(const[k,u]of Object.entries(window.SFX||{}))fetch(u).then(r=>r.arrayBuffer()).then(b=>decoder.decodeAudioData(b)).then(b=>buffers[k]=b).catch(()=>{});
+const unlock=()=>{unlocked=true;ac??=new Audio_();ac.resume()};
+addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
+const sound=(name,vol=1,rate=1)=>{if(muted||!unlocked||!buffers[name])return;const src=ac.createBufferSource(),g=ac.createGain();src.buffer=buffers[name];src.playbackRate.value=rate;g.gain.value=vol;src.connect(g).connect(ac.destination);src.start()};
+const enter=()=>{const sp=$('#splash');if(sp.classList.contains('gone'))return;unlock();sound('surface',.9);sp.classList.add('gone');document.body.classList.add('entered')};
+$('#splash').onclick=enter;addEventListener('keydown',enter,{once:true});
+let over;addEventListener('pointerover',e=>{const h=e.target.closest?.('a,button,summary,dl div');if(h&&h!==over)sound('hover',.5);over=h});
+addEventListener('click',e=>{const h=e.target.closest?.('a,button,summary');if(!h||h.id==='enter')return;sound('click',.6,.95+Math.random()*.1);if(h.getAttribute('href')?.startsWith('#'))sound('whoosh',.45);if(h.matches('[data-os]'))sound('chime',.7)});
+$$('details').forEach(d=>d.addEventListener('toggle',()=>sound(d.open?'open':'close',.6)));
+const label=()=>$('#mute').textContent=muted?'Sound off':'Sound on';label();
+$('#mute').onclick=()=>{muted=!muted;localStorage.setItem('mute',muted?'1':'0');label()};
 $$('dl div').forEach(c=>{c.onpointermove=e=>{const b=c.getBoundingClientRect();c.style.transform=`perspective(700px) rotateX(${(.5-(e.clientY-b.top)/b.height)*10}deg) rotateY(${((e.clientX-b.left)/b.width-.5)*10}deg) scale(1.02)`};c.onpointerleave=()=>c.style.transform=''});
 $$('.btn').forEach(m=>{m.onpointermove=e=>{const b=m.getBoundingClientRect();m.style.translate=`${(e.clientX-b.left-b.width/2)*.2}px ${(e.clientY-b.top-b.height/2)*.3}px`};m.onpointerleave=()=>m.style.translate=''});
-const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');if(e.target.matches('h2'))sound('pop',.35);io.unobserve(e.target)}}),{threshold:.15});
 $$('section h2,dl div,.band,.get .actions,details').forEach(el=>{el.classList.add('rv');io.observe(el)});
-let n=0;$('h1').innerHTML=['The browser with','a thick skin.'].map(l=>l.split(' ').map(w=>`<span style="animation-delay:${1.2+n++*.1}s,0s">${w}</span>`).join(' ')).join('<br>');
+let n=0;$('h1').innerHTML=['The browser with','a thick skin.'].map(l=>l.split(' ').map(w=>`<span style="animation-delay:${.25+n++*.1}s,0s">${w}</span>`).join(' ')).join('<br>');
 addEventListener('scroll',()=>$('#prog').style.scale=`${scrollY/(document.body.scrollHeight-innerHeight)} 1`,{passive:true});
 // On GitHub Pages, download the newest .exe from this repository's releases
 $('[data-os]').onclick=async()=>{

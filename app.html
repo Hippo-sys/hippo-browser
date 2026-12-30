@@ -4,7 +4,7 @@
 :root{--panel:#ffffff0d;--line:#ffffff17;--muted:#9a9aa3}
 body{height:100vh;overflow:hidden;display:grid;grid-template:56px 1fr/236px 1fr;background:#101013;color:#f4f4f6;font:13.5px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;transition:background .7s,color .7s}
 body.private{--panel:#ffffff06;--line:#ffffff0b;--muted:#66666e;background:#000;color:#b4b4bb}
-button,input{font:inherit;color:inherit;border:0;outline:0;background:none;cursor:inherit;-webkit-app-region:no-drag}
+button,input{font:inherit;color:inherit;border:0;outline:0;background:none;-webkit-app-region:no-drag}
 .i{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .glass{background:radial-gradient(300px circle at var(--mx,-999px) var(--my,-999px),#ffffff1f,transparent 60%),linear-gradient(135deg,#ffffff14,#ffffff05);backdrop-filter:blur(30px) saturate(170%);border:1px solid var(--line);box-shadow:inset 0 1px 0 #ffffff1a,0 16px 50px #0007}
 .blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
@@ -97,13 +97,12 @@ const ICONS={back:'M15 5l-7 7 7 7',fwd:'M9 5l7 7-7 7',reload:'M20 12a8 8 0 1 1-2
 const icon=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
 document.body.insertAdjacentHTML('beforeend','<svg width="0" height="0" style="position:absolute">'+Object.entries(ICONS).map(([k,d])=>`<symbol id="i-${k}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`).join('')+'</svg>');
 $$('[data-i]').forEach(b=>b.insertAdjacentHTML('afterbegin',icon(b.dataset.i)));
-const CUR=`url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='22' height='22'><circle cx='11' cy='11' r='4' fill='white' stroke='black'/></svg>") 11 11,auto`;
 const SEARCH='https://search.brave.com/search?q=';
-// Sounds, glass ring and click ripple; also injected into web pages
-function fx(mute,ring){
-  window.__mute=mute;window.__off=!ring;
+// Sounds; also injected into web pages
+function fx(mute){
+  window.__mute=mute;
   if(window.__snd)return;
-  let ac,last,x=0,y=0,a=0,b=0,raf=0;
+  let ac,last;
   const C={},R=()=>Math.random();
   // Built from noise and damped resonances, like real objects. parts: [hz, gain, decay]
   const make=(dur,parts,noise,tap)=>{const sr=ac.sampleRate,buf=ac.createBuffer(1,sr*dur|0,sr),d=buf.getChannelData(0);let n=0;
@@ -134,19 +133,11 @@ function fx(mute,ring){
     dive:()=>{play('da',()=>air(1,.11,.004,5),.9);play('db',()=>make(.8,[[55,.3,.28],[82,.12,.2]]),.7)},
     rise:()=>play('r',()=>air(.55,.006,.13,4.5),.8),
     star:()=>play('s',()=>make(.7,[[1319,.13,.2],[1976,.07,.15],[2637,.025,.09]]),.55)};
-  const top='position:fixed;pointer-events:none;z-index:2147483647;border-radius:50%;';
-  const r=document.createElement('div');
-  r.style.cssText=top+'left:0;top:0;width:32px;height:32px;margin:-16px;border:1px solid #fff9;box-shadow:inset 0 1px 5px #fff8,0 0 8px #000a;opacity:0;transition:scale .25s,opacity .25s';
-  document.documentElement.append(r);
   const hit=e=>e.target.closest?.('a,button,input,label,.tab');
   addEventListener('mouseover',e=>{const h=hit(e);if(h&&h!==last)S.hover();last=h},true);
   addEventListener('keydown',e=>{if(!e.repeat)S.type(e.key)},true);
-  // The ring animates only while it is catching up, so idle pages cost nothing
-  const move=()=>{a+=(x-a)*.22;b+=(y-b)*.22;r.style.translate=`${a}px ${b}px`;raf=Math.abs(x-a)+Math.abs(y-b)>.5?requestAnimationFrame(move):0};
-  addEventListener('mousemove',e=>{x=e.clientX;y=e.clientY;raf||=requestAnimationFrame(move);r.style.opacity=window.__off?0:1;r.style.scale=hit(e)?1.6:1;
-    const g=e.target.closest?.('.glass');if(g){const q=g.getBoundingClientRect();g.style.setProperty('--mx',x-q.left+'px');g.style.setProperty('--my',y-q.top+'px')}},true);
-  addEventListener('mouseout',e=>{if(!e.relatedTarget||e.relatedTarget.tagName==='WEBVIEW')r.style.opacity=0},true);
-  addEventListener('mousedown',e=>{S.click();if(window.__off)return;const p=document.createElement('div');p.style.cssText=top+`left:${e.clientX-20}px;top:${e.clientY-20}px;width:40px;height:40px;border:2px solid #fff;box-shadow:0 0 12px #000a,inset 0 0 12px #fff8`;document.documentElement.append(p);p.animate([{scale:.2,opacity:1},{scale:3,opacity:0}],550).onfinish=()=>p.remove()},true);
+  addEventListener('mousemove',e=>{const g=e.target.closest?.('.glass');if(g){const q=g.getBoundingClientRect();g.style.setProperty('--mx',e.clientX-q.left+'px');g.style.setProperty('--my',e.clientY-q.top+'px')}},true);
+  addEventListener('mousedown',()=>S.click(),true);
 }
 const get=k=>JSON.parse(localStorage[k]||'[]'),put=(k,v)=>localStorage[k]=JSON.stringify(v),save=()=>put('cfg',cfg);
 const el=(tag,text,fn)=>{const x=document.createElement(tag);x.textContent=text;x.onclick=fn;return x};
@@ -194,7 +185,7 @@ function load(v){
   on('found-in-page',e=>$('#fc').textContent=`${e.result.activeMatchOrdinal}/${e.result.matches}`);on('did-navigate',nav);on('did-navigate-in-page',nav);
   on('did-start-loading',()=>t===cur&&$('#load').classList.add('go'));
   on('did-stop-loading',()=>{if(t===cur)$('#load').classList.remove('go');sync()});
-  on('dom-ready',()=>{t.ready=true;if(cfg.ring)w.insertCSS(`html,body{cursor:${CUR}}`);w.executeJavaScript(`(${fx})(${!!cfg.mute},${!!cfg.ring});${flags()}`);sync()});
+  on('dom-ready',()=>{t.ready=true;w.executeJavaScript(`(${fx})(${!!cfg.mute});${flags()}`);sync()});
   $('#views').append(w);document.body.classList.add('browsing');$('#home').classList.remove('on');
 }
 function sync(){
@@ -206,10 +197,10 @@ function sync(){
   const store=url.match(/^https:\/\/chromewebstore\.google\.com\/detail\/(?:[^/?#]+\/)?([a-p]{32})/);$('#addx').hidden=!store;$('#addx').dataset.id=store?store[1]:'';
 }
 function tiles(){$('#marks').replaceChildren(...marks.map((m,i)=>{const b=el('button','',()=>load(m.url));b.innerHTML='<b></b><span></span>';b.children[0].textContent=(m.title||'?')[0].toUpperCase();b.children[1].textContent=m.title;b.style.animationDelay=i*.05+'s';return b}))}
-const flags=()=>`window.__mute=${!!cfg.mute};window.__off=${!cfg.ring};window.__vol=${cfg.vol??.8};window.__samples=${JSON.stringify(window.KEY_SAMPLES||[])}`;
+const flags=()=>`window.__mute=${!!cfg.mute};window.__vol=${cfg.vol??.8};window.__samples=${JSON.stringify(window.KEY_SAMPLES||[])}`;
 function apply(){
-  Object.assign(window,{__mute:!!cfg.mute,__off:!cfg.ring,__vol:cfg.vol??.8,__samples:window.KEY_SAMPLES});
-  document.body.style.cursor=cfg.ring?CUR:'';document.body.classList.toggle('still',!cfg.motion);
+  Object.assign(window,{__mute:!!cfg.mute,__vol:cfg.vol??.8,__samples:window.KEY_SAMPLES});
+  document.body.classList.toggle('still',!cfg.motion);
   tabs.forEach(t=>t.ready&&t.wv.executeJavaScript(flags()));
 }
 function got(x){
@@ -248,7 +239,6 @@ function lib(v){
     sw('Reopen my tabs on startup',cfg.restore,on=>cfg.restore=on),
     sw('Ad and tracker blocking',cfg.block!==false,on=>{cfg.block=on;hippo.ask('shields',on)}),
     sw('Liquid motion',cfg.motion,on=>cfg.motion=on),
-    sw('Glass cursor',cfg.ring,on=>cfg.ring=on),
     el('button',cfg.sync?`Bookmarks sync folder: ${cfg.sync}`:'Sync bookmarks through a cloud folder',async()=>{const f=await hippo.ask('pick');if(f){cfg.sync=f;save();await cloud(true);lib(v)}}),
     el('button','Extensions',()=>lib('extensions')),
     sure('Clear cache and cookies','Cache and cookies cleared',()=>hippo.ask('clear')),
@@ -263,14 +253,14 @@ async function cloud(first){
 }
 const steps=[
   ()=>'<h1>Welcome to Hippo</h1><p>A few quick choices and you’re in.</p>',
-  ()=>`<h1>Set the mood</h1><div class="row">${[['motion','Liquid motion'],['ring','Glass cursor'],['sound','Sounds']].map(([k,n])=>`<button data-t="${k}" class="${draft[k]?'sel':''}">${n}</button>`).join('')}</div>`,
+  ()=>`<h1>Set the mood</h1><div class="row">${[['motion','Liquid motion'],['sound','Sounds']].map(([k,n])=>`<button data-t="${k}" class="${draft[k]?'sel':''}">${n}</button>`).join('')}</div>`,
   ()=>'<h1>Ready to dive in</h1><p>You can change everything later in Settings.</p>'];
 const paint=()=>$('#card').innerHTML=`<svg class="float" width="80" height="80"><use href="#h"/></svg><div class="step">${steps[step]()}<button data-n>${['Get started','Continue','Open Hippo'][step]}</button></div>`;
 $('#card').onclick=e=>{const d=e.target.dataset;
   if(d.t){draft[d.t]=!draft[d.t];__snd[draft[d.t]?'on':'off']();paint()}
   else if('n' in d){
     if(step<2){step++;__snd.open();paint();return}
-    Object.assign(cfg,{motion:draft.motion,ring:draft.ring,mute:!draft.sound});save();apply();__snd.rise();
+    Object.assign(cfg,{motion:draft.motion,mute:!draft.sound});save();apply();__snd.rise();
     $('#setup').animate([{},{opacity:0,scale:1.25,filter:'blur(18px)'}],450).onfinish=()=>$('#setup').hidden=true}};
 $('#addx').onclick=async()=>{const b=$('#addx');b.textContent='Adding…';
   try{const name=await hippo.ask('extstore',b.dataset.id);if(name){__snd.star();b.textContent='Added'}else b.textContent='Add to Hippo'}catch{__snd.off();b.textContent='Couldn’t add'}
@@ -299,9 +289,9 @@ $('#ft').onkeydown=e=>{const v=e.target.value;
   if(e.key==='Escape'){$('#finder').hidden=true;$('#fc').textContent='';sought='';cur.ready&&cur.wv.stopFindInPage('clearSelection')}
   if(e.key==='Enter'&&v&&cur.ready){cur.wv.findInPage(v,{findNext:v!==sought,forward:!e.shiftKey});sought=v}};
 hippo.on(m=>m.update?(__snd.star(),$('#toast').hidden=false):m.open?newTab(m.open,m.priv||cur.priv):m.dl?got(m.dl):cmd[m.act]());
-const first=!cfg;cfg={motion:true,ring:true,...cfg};
-fx(!!cfg.mute,cfg.ring);apply();tiles();const saved=cfg.restore?get('session'):[];saved.length?saved.forEach(u=>newTab(u)):newTab();setInterval(greet,1000);
-if(first){draft={motion:true,ring:true,sound:true};paint();$('#setup').hidden=false}
+const first=!cfg;cfg={motion:true,...cfg};
+fx(!!cfg.mute);apply();tiles();const saved=cfg.restore?get('session'):[];saved.length?saved.forEach(u=>newTab(u)):newTab();setInterval(greet,1000);
+if(first){draft={motion:true,sound:true};paint();$('#setup').hidden=false}
 if(cfg.block===false)hippo.ask('shields',false);
 hippo.ask('version').then(v=>ver=v||'');localStorage.removeItem('own');
 cfg.exts?.forEach(f=>hippo.ask('ext',f).catch(()=>{}));

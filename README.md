@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>The browser with a thick skin.</strong><br>
-  A black and gray desktop browser for Windows, with liquid glass panels, a glass cursor and animated tabs.
+  A black and gray desktop browser for Windows, with liquid glass panels and animated tabs.
 </p>
 
 <p align="center">
@@ -29,7 +29,6 @@
 - **Extensions.** Load unpacked extensions (only some Chrome extensions are supported).
 - **Bookmark sync.** Share bookmarks between devices through a cloud folder such as OneDrive.
 - **Liquid glass interface.** Frosted panels float over slowly moving shapes and catch the light under your pointer.
-- **Glass cursor.** A soft ring follows the pointer and ripples when you click, on web pages too.
 - **Animated tabs.** Tabs spring open and slide away, and links that open new windows open as tabs.
 - **Start page.** A clock, a search box and your bookmarks.
 - **Bookmarks.** Select the star to save the current page.
@@ -92,6 +91,12 @@ npm run dist     # build an installer into dist/
 | `index.html` | Project website |
 | `build/` | Icon and installer artwork |
 | `.github/workflows/build.yml` | Builds and publishes the Windows installer |
+
+## Releasing an update
+
+1. Upload or commit your changes.
+2. Raise `version` in `package.json`, for example from `1.0.0` to `1.0.1`.
+3. GitHub Actions builds the installer and publishes the release. Installed copies then update themselves.
 
 ## Feedback
 
